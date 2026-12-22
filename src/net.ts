@@ -12,6 +12,7 @@ const KEY = import.meta.env.VITE_SUPABASE_KEY as string | undefined;
 /** Set for the GitHub Pages copy, which has no server and so no live AI. */
 export const noAI = import.meta.env.VITE_NO_AI === '1';
 export const online = !!(URL_ && KEY);
+if (!online) console.info('Shared map is off:', import.meta.env.VITE_MAP_PROBLEM);
 
 async function rest(path: string, init: RequestInit = {}) {
   if (!online) throw new Error('offline');

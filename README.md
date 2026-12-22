@@ -54,7 +54,7 @@ npm test           # rules, builder and one room for each trap combination and l
 npm run test:rooms # five of each: 4,320 rooms
 ```
 
-No keys are needed. To use live AI, deploy to Vercel and set `GROQ_API_KEY` or `GEMINI_API_KEY`. For the shared neighbourhood, run [supabase/schema.sql](supabase/schema.sql) in a Supabase project and set `VITE_SUPABASE_URL` and `VITE_SUPABASE_KEY` (the publishable key).
+No keys are needed. To use live AI, deploy to Vercel and set `GROQ_API_KEY` or `GEMINI_API_KEY`. For the shared neighbourhood, run [supabase/schema.sql](supabase/schema.sql) in a Supabase project and set `SUPABASE_URL` and `SUPABASE_KEY` (the publishable key; the build refuses a secret one).
 
 ## Built with
 
