@@ -64,10 +64,10 @@ function home() {
   const form = el('form', 'paper ask', input); const go = el('button', 'btn', 'Build it'); go.type = 'submit'; form.append(go);
   form.addEventListener('submit', (e) => { e.preventDefault(); wake(); const w = input.value.trim() || input.placeholder; void create(w); });
   const done = net.store.read<Record<string, number>>('nights', {})[dayKey()];
-  const box = el('div', 'home in', el('h1', '', 'While You Slept'), el('p', '', net.online ? 'What’s keeping you up? AI turns your worry into a room. Other people face it while you sleep.' : 'What’s keeping you up? AI turns your worry into a room. Get past it and get to bed.'), form,
+  const box = el('div', 'home in', el('h1', '', 'While You Slept'), el('p', '', net.online ? 'What’s keeping you up? AI turns your worry into a room. Other people face it while you sleep.' : `What’s keeping you up? ${net.noAI ? 'Your' : 'AI turns your'} worry ${net.noAI ? 'becomes' : 'into'} a room. Get past it and get to bed.`), form,
     el('p', 'try', 'Or try: ', ...HINTS.slice(0, 3).map((h) => button(h, 'quiet', () => void create(h)))),
     el('div', 'row', button(done ? 'Replay tonight’s five' : 'Play tonight’s five', 'btn lamp', startNight), button('Walk the neighbourhood', 'quiet', () => void world())),
-    el('small', '', 'Your exact words go to an AI provider to build the room. Other players never see them.'));
+    el('small', '', net.noAI ? 'This backup copy has no live AI. A keyword builder makes the rooms, and your words stay on your device.' : 'Your exact words go to an AI provider to build the room. Other players never see them.'));
   ui.append(box, tools());
 }
 
@@ -77,7 +77,7 @@ async function create(worry: string, salt = 0) {
   mode = 'building'; events = []; clear(); night = null;
   if (view) view.group.visible = false;
   const line = el('div', 'big'), paper = el('div', 'paper sentence wait in', el('p', '', 'Tonight’s worry'), line); line.textContent = worry;
-  const status = el('div', 'status', el('h2', '', 'Reading your worry'), el('p', '', 'The AI is choosing the room, the traps and what chases you.'));
+  const status = el('div', 'status', el('h2', '', 'Reading your worry'), el('p', '', `${net.noAI ? 'The builder' : 'The AI'} is choosing the room, the traps and what chases you.`));
   ui.append(paper, status, tools()); frame('build');
   const made = await net.design(worry);
   if (mode !== 'building') return;
@@ -90,7 +90,7 @@ async function create(worry: string, salt = 0) {
   const picks = el('div', 'picks'); ui.append(picks);
   const pick = (title: string, sub: string, quote: string) => { picks.append(el('div', 'paper pick in', el('b', '', title), el('span', '', sub))); marks.get(quote.toLowerCase())?.classList.add('lit'); sound.land(); if (!stage.calm) stage.shake = 0.35; };
   const head = status.querySelector('h2')!, sub = status.querySelector('p')!;
-  head.textContent = spec.name; sub.textContent = made.live ? `Chosen just now by ${made.by}.` : 'Chosen by the built-in builder. The live AI did not answer.';
+  head.textContent = spec.name; sub.textContent = made.live ? `Chosen just now by ${made.by}.` : net.noAI ? 'Chosen by the built-in keyword builder.' : 'Chosen by the built-in builder. The live AI did not answer.';
   let t = TIMES.traps;
   spec.traps.forEach((x) => { const label = x.label; events.push({ at: t + 0.4, run: () => pick(cap(label), x.because ? `because you said “${x.because}”` : 'added by the builder', x.because) }); t += TIMES.gap; });
   if (spec.rule !== 'none') { events.push({ at: t + 0.4, run: () => pick(cap(RULES[spec.rule].plain), spec.ruleBecause ? `because you said “${spec.ruleBecause}”` : 'the rule of this room', spec.ruleBecause) }); t += TIMES.gap; }

@@ -9,6 +9,8 @@ import type { House } from './render/neighbourhood.js';
  */
 const URL_ = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const KEY = import.meta.env.VITE_SUPABASE_KEY as string | undefined;
+/** Set for the GitHub Pages copy, which has no server and so no live AI. */
+export const noAI = import.meta.env.VITE_NO_AI === '1';
 export const online = !!(URL_ && KEY);
 
 async function rest(path: string, init: RequestInit = {}) {
@@ -21,6 +23,7 @@ async function rest(path: string, init: RequestInit = {}) {
 
 export interface Designed { spec: RoomSpec; by: string; live: boolean; care?: boolean }
 export async function design(worry: string): Promise<Designed> {
+  if (noAI) return { spec: builtin(worry), by: 'the built-in builder', live: false };
   try {
     const r = await fetch('/api/build', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ worry }), signal: AbortSignal.timeout(19000) });
     const j = await r.json();
