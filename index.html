@@ -1,3 +1,19 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>While You Slept</title></head>
-<body><main id="app">While You Slept is being built today.</main></body></html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#10231f">
+  <meta name="description" content="Type the worry keeping you up. AI builds it into a room. Get past it, get to bed.">
+  <title>While You Slept</title>
+  <link rel="icon" href="/icon.svg">
+</head>
+<body>
+  <canvas id="view" aria-label="A toy room at night"></canvas>
+  <div id="panic" aria-hidden="true"></div>
+  <div id="ui"></div>
+  <div id="live" class="sr" aria-live="polite"></div>
+  <noscript>This game needs JavaScript and WebGL.</noscript>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
