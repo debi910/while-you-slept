@@ -73,7 +73,7 @@ function providers(): Provider[] {
     name: `${model.split('/')[1]} on Groq`,
     run: async (worry, signal) => {
       const j = await post('https://api.groq.com/openai/v1/chat/completions', { authorization: `Bearer ${groq}` }, {
-        model, temperature: 0.9, max_completion_tokens: 2000, reasoning_effort: 'low', response_format: { type: 'json_object' },
+        model, temperature: 0.9, max_completion_tokens: 2000, reasoning_effort: 'low',
         messages: [{ role: 'system', content: SYSTEM }, { role: 'user', content: ask(worry) }],
       }, signal);
       return parse(j.choices[0].message.content);
@@ -131,7 +131,7 @@ export async function POST(request: Request): Promise<Response> {
   const failed: string[] = [], started = Date.now();
   if (!tooMany(request.headers.get('x-forwarded-for')?.split(',')[0] ?? 'local')) for (const p of providers()) {
     try {
-      const raw = await p.run(worry, AbortSignal.timeout(7000)) as { care?: boolean; traps?: unknown };
+      const raw = await p.run(worry, AbortSignal.timeout(5000)) as { care?: boolean; traps?: unknown };
       if (raw?.care === true) return Response.json({ care: true });
       if (!Array.isArray(raw?.traps)) throw new Error('no traps');
       return Response.json({ spec: honest(sanitize(raw), worry), by: p.name, live: true, failed, ms: Date.now() - started });
