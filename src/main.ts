@@ -1,6 +1,6 @@
-import '@fontsource/bagel-fat-one/400.css';
-import '@fontsource/figtree/500.css';
-import '@fontsource/figtree/700.css';
+import '@fontsource/bagel-fat-one/latin-400.css';
+import '@fontsource/figtree/latin-500.css';
+import '@fontsource/figtree/latin-700.css';
 import './ui/style.css';
 import * as T from 'three';
 import { isMuted, sound, toggleMute, wake } from './audio.js';
