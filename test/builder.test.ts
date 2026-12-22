@@ -35,6 +35,13 @@ describe('POST /api/build', () => {
     const j = await (await ask('My exam is tomorrow')).json();
     expect(j.live).toBe(true); expect(j.spec.traps.map((t: { because: string }) => t.because)).toEqual(['exam', '']);
   });
+  it('swaps lines that invent facts about the player', async () => {
+    vi.stubEnv('GROQ_API_KEY', 'test');
+    vi.stubGlobal('fetch', vi.fn(async () => reply(JSON.stringify({ name: 'Goat Exam', traps: [{ type: 'lane', label: 'red pens', because: 'exam' }], worry: { name: 'Red Pen', quiet: ['You have prepared for this.', 'It is ninety minutes.', 'You are not responsible for it.'] }, show: { title: 'Goat Exam' }, morning: 'The exam went well and you passed.' }))));
+    const { spec } = await (await ask('My exam is tomorrow')).json();
+    expect(spec.worry.quiet).toHaveLength(3); expect(spec.worry.quiet[0]).toBe('It is ninety minutes.');
+    expect(spec.worry.quiet.join()).not.toMatch(/prepared|responsible/); expect(spec.morning).toBe('It was one paper, not your whole life.'); expect(spec.name).toBe('Red Pen');
+  });
   it('falls back when the AI talks nonsense or fails', async () => {
     vi.stubEnv('GROQ_API_KEY', 'test'); vi.stubEnv('GEMINI_API_KEY', 'test');
     let n = 0; vi.stubGlobal('fetch', vi.fn(async () => (n++ ? new Response('busy', { status: 429 }) : reply('sorry, I cannot'))));
