@@ -8,6 +8,8 @@ It's 1 AM and something is on your mind. Type it. AI turns your worry into a sma
 
 **Watch the demo (72 seconds): https://youtu.be/t_0FDsWxtZ8**
 
+**Devpost entry: https://devpost.com/software/while-you-slept**
+
 ![The worry sits down to watch a show while you sneak to bed](docs/show.jpg)
 
 Built for Larpathon, 22 December 2026. The brief was to turn a real problem from daily life into a playable game.
