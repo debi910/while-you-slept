@@ -28,6 +28,7 @@ At 1 AM a worry feels huge, and you are alone with it. What I actually do is put
 
 Arrow keys or WASD to move, Space to breathe, R to restart, H for a hint, Esc to leave. On a phone, swipe to move and tap to breathe. Time only passes when you act.
 
+- **Practice room and demo:** a coached room that teaches the game in 14 moves, or a demo that plays itself
 - **Build it:** your own worry, built by AI
 - **Tonight's five:** the same five rooms for everyone, new each day
 - **The neighbourhood:** face the rooms other people left. If someone faces yours while you are here, you hear about it
