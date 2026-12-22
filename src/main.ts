@@ -46,7 +46,7 @@ function swap(built: Built, intro: boolean) {
 }
 function frame(kind: 'room' | 'side' | 'build') {
   const wide = innerWidth > 720;
-  stage.aim.set(0, 0.4, 0);
+  stage.aim.set(0, kind === 'room' ? 0.75 : 0.5, 0);
   stage.aimZoom = stage.fitRoom() * (kind === 'room' ? 1 : wide ? 1.12 : 1.05);
   stage.aimShift = kind === 'side' ? (wide ? { x: 0.36, y: 0 } : { x: 0, y: -0.42 }) : kind === 'build' ? { x: 0, y: wide ? 0.06 : 0.05 } : { x: 0, y: wide ? 0 : -0.05 };
 }
@@ -219,7 +219,7 @@ async function world(focus = '') {
   stage.sky('#10231f'); stage.ambient.intensity = 1.1; stage.moon.intensity = 1.5;
   const own = houses.find((h) => h.id === focus) ?? null; stage.aim.copy(town.at(own?.slot ?? 0)); if (own) stage.target.copy(stage.aim); stage.aimZoom = 21; stage.aimShift = { x: 0, y: 0 }; town.highlight(null, own);
   clear(); const players = houses.filter((h) => !h.ours).length;
-  ui.append(el('div', 'top', el('h1', '', 'The neighbourhood'), el('p', 'goal', `${players ? `${players} left by players, ` : ''}${houses.length - players} built by us to start it off.${shared ? '' : ' The shared map is not reachable, so this is what is on your device.'}`)),
+  ui.append(el('div', 'top paper map', el('h2', '', 'The neighbourhood'), el('p', 'goal', `${players ? `${players} left by players, ` : ''}${houses.length - players} built by us to start it off.${shared ? '' : ' The shared map is not reachable, so this is what is on your device.'}`)),
     el('div', 'keys', el('span', '', 'Drag to look around. Scroll to zoom. Click a room to face it.')), el('div', 'tools', button('Home', 'quiet', home)));
   if (own) choose(own);
 }

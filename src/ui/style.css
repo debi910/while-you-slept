@@ -46,6 +46,8 @@ h2 { font-size: clamp(26px, 2.6vw, 38px); text-wrap: balance; }
 @media (max-width: 720px) {
   .home { top: auto; bottom: 74px; transform: none; } .home p { font-size: 18px; margin: 12px 0 16px; } .home .row { margin-top: 18px; }
   .note { top: auto; bottom: 20px; translate: none; left: 16px; padding: 22px 22px 24px; max-height: 62vh; } .note p { font-size: 17px; margin: 10px 0; }
-  .picks { top: auto; bottom: 90px; left: 16px; right: 16px; width: auto; grid-template-columns: 1fr 1fr; gap: 8px; } .pick { padding: 9px 12px; } .pick b { font-size: 15px; } .pick span { font-size: 13px; } .sentence { padding: 16px 18px; } .ask { flex-wrap: wrap; } .ask .btn { width: 100%; }
+  .picks { top: 138px; left: 16px; right: 16px; width: auto; grid-template-columns: 1fr 1fr; gap: 8px; } .pick { padding: 9px 12px; } .pick b { font-size: 15px; } .pick span { font-size: 13px; } .sentence { padding: 12px 16px; max-height: 112px; overflow: hidden; } .sentence .big { font-size: 20px; margin-top: 4px; } .ask { flex-wrap: wrap; } .ask .btn { width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+.top.map { padding: 18px 22px; } .top.map .goal { font-size: 16px; margin-top: 6px; color: var(--soft); }

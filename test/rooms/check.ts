@@ -1,16 +1,15 @@
 import { appendFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
-import { build } from '../src/core/generate.js';
-import { allCombinations, LAYOUTS, sanitize } from '../src/core/menu.js';
-import { BREATHE, Sim } from '../src/core/sim.js';
+import { build } from '../../src/core/generate.js';
+import { allCombinations, sanitize, type Layout } from '../../src/core/menu.js';
+import { BREATHE, Sim } from '../../src/core/sim.js';
 
 // `npm run test:rooms` takes five seeds of everything; the normal run takes one.
-// LAYOUT=spiral limits a run to one layout, so layouts can run side by side.
+// Each layout has its own file so they run side by side.
 const seeds = process.env.ROOMS === 'all' ? [1, 2, 3, 4, 5] : [1];
 const combos = allCombinations();
-const layouts = LAYOUTS.filter((l) => !process.env.LAYOUT || process.env.LAYOUT === l);
 
-for (const layout of layouts) {
+export function checkLayout(layout: Layout) {
   it(`${layout}: every allowed trap combination has a way out`, () => {
     let rooms = 0, repaired = 0, tries = 0, length = 0, breaths = 0;
     for (const { traps, rule } of combos) for (const seed of seeds) {

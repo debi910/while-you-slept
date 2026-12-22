@@ -58,7 +58,7 @@ function providers(): Provider[] {
     },
   });
   if (gemini) {
-    const model = process.env.GEMINI_MODEL || 'gemini-flash-lite-latest';
+    const model = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
     out.push({
       name: `${model} on Google AI Studio`,
       run: async (worry, signal) => {

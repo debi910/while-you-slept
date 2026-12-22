@@ -8,7 +8,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "test": "vitest run",
-    "test:rooms": "ROOMS=all vitest run test/combinations.test.ts"
+    "test:rooms": "ROOMS=all vitest run test/rooms"
   },
   "dependencies": {
     "@fontsource/bagel-fat-one": "^5.3.1",

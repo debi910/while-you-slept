@@ -9,6 +9,7 @@ import type { Stage } from './stage.js';
 
 export const HALF = (SIZE - 1) / 2;
 export const place = (cell: number, y = 0) => new T.Vector3(xOf(cell) - HALF, y, yOf(cell) - HALF);
+const BIG = 1.22; // the hero and the worry are a little larger than life, so they read at a glance
 const FACING = [Math.PI, Math.PI / 2, 0, -Math.PI / 2];
 const back = (t: number) => { const s = 1.4, u = Math.min(1, t) - 1; return u * u * ((s + 1) * u + s) + 1; };
 const near = (from: number, to: number, k: number) => { let d = (to - from) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return from + d * k; };
@@ -16,7 +17,7 @@ const near = (from: number, to: number, k: number) => { let d = (to - from) % (M
 /** When each part of a room lands while the AI's choices are being built, in seconds. */
 export const TIMES = { floor: 0, walls: 0.5, furniture: 1.0, traps: 1.9, gap: 0.55, after: 0.5 };
 
-interface Part { o: T.Object3D; at: number; y: number; spin: number; done: boolean }
+interface Part { o: T.Object3D; at: number; y: number; size: number; done: boolean }
 
 export class RoomView {
   readonly group = new T.Group();
@@ -53,7 +54,7 @@ export class RoomView {
     if (!intro) this.age = 99;
 
     const base = new T.Mesh(roundBox(SIZE + 0.8, 0.6, SIZE + 0.8), mat(pal.base)); base.position.y = -0.56; base.receiveShadow = true; g.add(base);
-    this.part(base, 0, 0);
+    this.part(base, 0);
     const special = new Set([...room.crumble, ...room.ice, ...room.conveyor.map((c) => c.cell), ...room.teleport]);
     this.tiles = new T.InstancedMesh(roundBox(0.95, 0.24, 0.95), new T.MeshStandardMaterial({ roughness: 0.85 }), CELLS);
     this.tiles.receiveShadow = true; this.tiles.frustumCulled = false; g.add(this.tiles);
@@ -66,21 +67,21 @@ export class RoomView {
       this.tiles.setColorAt(c, colour);
     }
 
-    const wallAt = (o: T.Object3D, at: number) => { g.add(o); this.part(o, at, 0); };
-    const north = new T.Group(); box(north, SIZE + 0.6, 2.7, 0.22, pal.wall, 0, 1.25, -HALF - 0.62); box(north, SIZE + 0.7, 0.14, 0.32, pal.trim, 0, 2.62, -HALF - 0.62); box(north, SIZE + 0.4, 0.2, 0.08, pal.trim, 0, 0.1, -HALF - 0.5);
-    const west = new T.Group(); box(west, 0.22, 2.7, SIZE + 0.6, pal.side, -HALF - 0.62, 1.25, 0); box(west, 0.32, 0.14, SIZE + 0.7, pal.trim, -HALF - 0.62, 2.62, 0); box(west, 0.08, 0.2, SIZE + 0.4, pal.trim, -HALF - 0.5, 0.1, 0);
+    const wallAt = (o: T.Object3D, at: number) => { g.add(o); this.part(o, at); };
+    const north = new T.Group(); box(north, SIZE + 0.6, 2.4, 0.22, pal.wall, 0, 1.1, -HALF - 0.62); box(north, SIZE + 0.7, 0.14, 0.32, pal.trim, 0, 2.34, -HALF - 0.62); box(north, SIZE + 0.4, 0.2, 0.08, pal.trim, 0, 0.1, -HALF - 0.5);
+    const west = new T.Group(); box(west, 0.22, 2.4, SIZE + 0.6, pal.side, -HALF - 0.62, 1.1, 0); box(west, 0.32, 0.14, SIZE + 0.7, pal.trim, -HALF - 0.62, 2.34, 0); box(west, 0.08, 0.2, SIZE + 0.4, pal.trim, -HALF - 0.5, 0.1, 0);
     wallAt(north, TIMES.walls); wallAt(west, TIMES.walls + 0.12);
     const slot = r.int(3);
     for (let i = 0; i < 3; i++) {
-      const p = wallPiece(spec.theme, slot + i); p.position.set(-2.9 + i * 2.9, 0, -HALF - 0.48); wallAt(p, TIMES.furniture + i * 0.08);
-      if (i < 2) { const q = wallPiece(spec.theme, slot + i + 1); q.position.set(-HALF - 0.48, 0, 1.9 - i * 3.6); q.rotation.y = Math.PI / 2; wallAt(q, TIMES.furniture + 0.2 + i * 0.08); }
+      const p = wallPiece(spec.theme, slot + i); p.scale.setScalar(0.86); p.position.set(-2.9 + i * 2.9, 0, -HALF - 0.48); wallAt(p, TIMES.furniture + i * 0.08);
+      if (i < 2) { const q = wallPiece(spec.theme, slot + i + 1); q.scale.setScalar(0.86); q.position.set(-HALF - 0.48, 0, 1.9 - i * 3.6); q.rotation.y = Math.PI / 2; wallAt(q, TIMES.furniture + 0.2 + i * 0.08); }
     }
     room.walls.forEach((w, c) => { if (w) this.put(furniture(spec.theme, c * 31 + built.seed), c, TIMES.furniture + 0.1 + r.next() * 0.6); });
 
     this.put(this.bed.group, room.bed, TIMES.furniture + 0.4);
     if (yOf(room.bed) !== 0) this.bed.group.rotation.y = Math.PI / 2;
     this.lampLight.position.copy(place(room.bed, 1.5)); g.add(this.lampLight);
-    this.put(this.tv.group, room.tv, TIMES.furniture + 0.55);
+    this.tv.group.scale.setScalar(0.92); this.put(this.tv.group, room.tv, TIMES.furniture + 0.55); this.tv.group.position.z -= 0.3;
     this.tvLight.position.copy(place(room.tv, 0.9)).add(new T.Vector3(0, 0, 0.8)); g.add(this.tvLight);
 
     spec.traps.forEach(({ type }, i) => this.addTrap(type, TIMES.traps + i * TIMES.gap, r));
@@ -89,7 +90,7 @@ export class RoomView {
     this.put(this.worry.group, room.worry, this.introEnds - TIMES.after - 0.35);
     this.worryTo.copy(place(room.worry)); this.worryFrom.copy(this.worryTo);
     this.put(this.hero.group, room.start, this.introEnds - TIMES.after);
-    this.path = [place(room.start)];
+    this.path = [place(room.start)]; this.hero.body.position.y = 0;
     this.breath = ring(this.hero.group, 0.42, 0.025, '#bfe9ff', 0, 0.05, 0, 0.9); this.breath.rotation.x = Math.PI / 2; this.breath.visible = false;
     g.add(this.heroLight);
     for (let i = 0; i < 18; i++) { const m = ball(g, 0.06, '#e9d9b8', 0, -50, 0); m.castShadow = false; this.dust.push({ m, v: new T.Vector3(), life: 0 }); }
@@ -101,14 +102,14 @@ export class RoomView {
     this.settle();
   }
 
-  private part(o: T.Object3D, at: number, spin = 0.8) { this.parts.push({ o, at, y: o.position.y, spin, done: false }); }
+  private part(o: T.Object3D, at: number) { this.parts.push({ o, at, y: o.position.y, size: o.scale.x, done: false }); }
   private put(o: T.Object3D, cell: number, at: number) { o.position.copy(place(cell)); this.group.add(o); this.part(o, at); return o; }
 
   private addTrap(type: string, at: number, r: ReturnType<typeof rng>) {
     const { room } = this.built;
     if (type === 'spikes') for (const s of room.spikes) {
       const o = new T.Group();
-      box(o, 0.8, 0.03, 0.8, '#3a2a20', 0, 0.0, 0);
+      box(o, 0.82, 0.03, 0.82, '#6b4a2c', 0, 0.0, 0);
       const pins = new T.Group(); o.add(pins);
       for (const [x, z] of [[-0.22, -0.22], [0.22, -0.22], [-0.22, 0.22], [0.22, 0.22], [0, 0]]) { tube(pins, 0.055, 0.055, 0.4, TRAP_TINT.spikes, x, 0.2, z); cone(pins, 0.055, 0.17, '#f6e9cf', x, 0.48, z); }
       this.put(o, s.cell, at + r.next() * 0.25); this.spikes.push({ o: pins, phase: s.phase });
@@ -161,7 +162,7 @@ export class RoomView {
     this.state = begin(this.built.room); this.lost = 0; this.won = 0;
     this.path = [place(this.built.room.start)]; this.leg = 0; this.legT = 0;
     this.worryTo.copy(place(this.built.room.worry)); this.worryFrom.copy(this.worryTo); this.worryT = 1; this.worrySize = 1;
-    this.hero.group.visible = true; this.hero.group.rotation.set(0, 0, 0); this.hero.group.scale.setScalar(1);
+    this.hero.group.visible = true; this.hero.group.rotation.set(0, 0, 0); this.hero.group.scale.setScalar(BIG);
     this.crumble.forEach((o) => { o.position.y = 0; o.rotation.set(0, 0, 0); o.visible = true; });
     if (this.phone) this.phone.visible = true;
     this.puff(this.path[0], 6); this.settle();
@@ -213,14 +214,14 @@ export class RoomView {
     this.tiles.instanceMatrix.needsUpdate = true;
     for (const p of this.parts) if (!p.done) {
       const k = (this.age - p.at) / 0.5;
-      if (k >= 1) { p.done = true; p.o.visible = true; p.o.position.y = p.y; p.o.scale.setScalar(1); continue; }
+      if (k >= 1) { p.done = true; p.o.visible = true; p.o.position.y = p.y; p.o.scale.setScalar(p.size); continue; }
       p.o.visible = k > 0;
-      if (k > 0) { const e = calm ? 1 : back(k); p.o.position.y = p.y + (1 - e) * 4.5; p.o.scale.setScalar(0.35 + 0.65 * e); }
+      if (k > 0) { const e = calm ? 1 : back(k); p.o.position.y = p.y + (1 - e) * 4.5; p.o.scale.setScalar(p.size * (0.35 + 0.65 * e)); }
     }
 
     for (const p of this.spikes) {
       const up = spikesUp(p.phase, s.step), next = spikesUp(p.phase, s.step + 1);
-      p.o.position.y += ((up ? 0 : next ? -0.36 : -0.62) + (next && !up ? Math.sin(time * 40) * 0.012 : 0) - p.o.position.y) * Math.min(1, dt * 22);
+      p.o.position.y += ((up ? 0 : next ? -0.3 : -0.47) + (next && !up ? Math.sin(time * 40) * 0.012 : 0) - p.o.position.y) * Math.min(1, dt * 22);
     }
     this.crumble.forEach((o, i) => { if (s.gone & (1 << i)) { o.position.y -= dt * 6; o.rotation.x += dt * 1.6; o.visible = o.position.y > -4; } });
     for (const b of this.belts) b.o.position.z = (time * 0.5) % 0.3 - 0.15;
@@ -264,7 +265,7 @@ export class RoomView {
     const a = this.path[this.leg], b = this.path[Math.min(last, this.leg + 1)], far = a.distanceTo(b) > 1.5;
     if (this.leg < last && !(this.slide && this.leg > 0)) hop = Math.sin(this.legT * Math.PI) * 0.34;
     if (far && this.leg < last) { g.scale.setScalar(Math.max(0.05, Math.abs(1 - this.legT * 2))); g.position.copy(this.legT < 0.5 ? a : b); }
-    else { g.scale.setScalar(1); g.position.lerpVectors(a, b, this.leg < last ? this.legT : 0); }
+    else { g.scale.setScalar(BIG); g.position.lerpVectors(a, b, this.leg < last ? this.legT : 0); }
     this.bump.multiplyScalar(Math.exp(-dt * 16)); g.position.add(this.bump); g.position.y = hop;
     g.rotation.y = near(g.rotation.y, this.heroAngle, Math.min(1, dt * 18));
     this.hopSquash *= Math.exp(-dt * 11); this.inhale = Math.max(0, this.inhale - dt * 2.2);
@@ -274,11 +275,11 @@ export class RoomView {
     h.cap.rotation.x = -this.flop * 0.5; h.tail.forEach((t, i) => { t.position.y += (([0.05, 0.17, 0.28, 0.34, 0.32, 0.26][i] + this.flop * i * 0.05) - t.position.y) * Math.min(1, dt * 12); });
     if (this.state.panic >= 6 && !this.state.over) g.position.x += Math.sin(time * 55) * 0.015;
     this.breath.visible = this.inhale > 0; this.breath.scale.setScalar(1 + (1 - this.inhale) * 1.6);
-    if (this.lost) { this.lost += dt; const k = Math.min(1, this.lost / 0.35); g.rotation.z = k * 1.5; g.position.y = Math.sin(k * Math.PI) * 0.5; if (this.state.cause === 'worry') g.scale.setScalar(1 - k * 0.9); }
+    if (this.lost) { this.lost += dt; const k = Math.min(1, this.lost / 0.35); g.rotation.z = k * 1.5; g.position.y = Math.sin(k * Math.PI) * 0.5; if (this.state.cause === 'worry') g.scale.setScalar(BIG * (1 - k * 0.9)); }
     if (this.won) {
       this.won += dt; const k = Math.min(1, Math.max(0, this.won - 0.12) / 0.35);
       const west = yOf(this.built.room.bed) !== 0;
-      g.position.y = 0.42 * k + Math.sin(k * Math.PI) * 0.6; g.scale.setScalar(1 - 0.25 * k);
+      g.position.y = 0.42 * k + Math.sin(k * Math.PI) * 0.6; g.scale.setScalar(BIG * (1 - 0.3 * k));
       g.rotation.set(west ? 0 : -1.45 * k, west ? 0 : 0, west ? 1.45 * k : 0);
     }
     this.heroLight.position.copy(g.position).add(new T.Vector3(0.3, 1.3, 0.6));
@@ -292,11 +293,11 @@ export class RoomView {
     g.position.lerpVectors(this.worryFrom, this.worryTo, e);
     const still = s.panic < CALM && !watching;
     g.position.y = Math.sin(e * Math.PI) * (this.worryFrom.distanceTo(this.worryTo) > 0.1 ? 0.22 : 0) + (watching ? 0 : Math.sin(time * (2 + s.panic)) * 0.03);
-    if (watching && this.worryTo.distanceTo(place(this.built.room.tv)) < 0.1) { g.position.z += 0.85; }
+    if (watching && this.worryTo.distanceTo(place(this.built.room.tv)) < 0.1) { g.position.z += 0.42; }
     const size = this.state.over === 'won' ? 0.45 : watching ? 0.85 : 0.8 + s.panic * 0.075;
     this.worrySize += (size - this.worrySize) * Math.min(1, dt * 7);
     const lunge = this.lost && s.cause === 'worry' ? 1 + Math.sin(Math.min(1, this.lost / 0.3) * Math.PI) * 0.6 : 1;
-    g.scale.setScalar(this.worrySize * lunge);
+    g.scale.setScalar(this.worrySize * lunge * BIG);
     w.skin.scale.set(1, 1 + Math.sin(time * (3 + s.panic * 1.4)) * (0.02 + s.panic * 0.007), 1);
     if (s.panic >= 6 && !watching) g.position.x += Math.sin(time * 47) * 0.02;
     const look = watching ? place(this.built.room.tv) : this.hero.group.position;

@@ -26,7 +26,7 @@ export class Stage {
     this.renderer.toneMapping = T.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.25;
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = T.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = T.PCFShadowMap;
     this.moon.position.set(7, 14, 6);
     this.moon.castShadow = true;
     this.moon.shadow.mapSize.set(1536, 1536);
@@ -43,7 +43,7 @@ export class Stage {
   sky(colour: string) { (this.scene.background as T.Color).set(colour); }
 
   /** Half the visible height that makes a room fit this screen. */
-  fitRoom() { return Math.max(6.5, 7.1 / (innerWidth / innerHeight)); }
+  fitRoom() { return Math.max(6.25, 6.7 / (innerWidth / innerHeight)); }
 
   ray(px: number, py: number) {
     const r = new T.Raycaster();
