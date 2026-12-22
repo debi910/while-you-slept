@@ -25,7 +25,7 @@ export interface Designed { spec: RoomSpec; by: string; live: boolean; care?: bo
 export async function design(worry: string): Promise<Designed> {
   if (noAI) return { spec: builtin(worry), by: 'the built-in builder', live: false };
   try {
-    const r = await fetch('/api/build', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ worry }), signal: AbortSignal.timeout(19000) });
+    const r = await fetch('/api/build', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ worry }), signal: AbortSignal.timeout(24000) });
     const j = await r.json();
     if (j.care) return { spec: builtin(worry), by: '', live: false, care: true };
     if (!r.ok || !j.spec) throw new Error('no room');
