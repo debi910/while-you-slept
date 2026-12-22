@@ -36,7 +36,7 @@ Arrow keys or WASD to move, Space to breathe, R to restart, H for a hint, Esc to
 
 The AI reads your sentence and picks the theme, layout, traps, rule, creature and TV set from a [fixed menu](src/core/menu.ts). It writes the names, the worry's lines and the show itself. The game highlights the words it reacted to, and drops any quote you did not write.
 
-The AI does not place anything. Ordinary code [arranges the room](src/core/generate.ts) and [searches for a way out](src/core/sim.ts) before you see it. If it finds none, it tries another arrangement, then removes a trap.
+The AI does not place anything. Ordinary code [arranges the room](src/core/generate.ts) and [searches for a way out](src/core/sim.ts) before you see it. If it finds none, it tries another arrangement, then removes a trap. Then a [simulated beginner](src/core/beginner.ts) plays several arrangements, so your first room is kind and later ones are harder.
 
 1. `gemini-3.5-flash-lite` on Google AI Studio
 2. `openai/gpt-oss-120b` on Groq, then `openai/gpt-oss-20b`

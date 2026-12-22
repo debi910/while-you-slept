@@ -66,6 +66,9 @@ export function builtin(worry: string, salt = 0): RoomSpec {
   });
 }
 
+/** Picked so the starter rooms run from easy to hard for a new player (see beginner.ts). */
+const SEEDS = [4396, 6614, 8129, 9385, 11677, 13229, 14337, 16481, 18440, 20251, 21618, 23096, 24944, 26459, 28122, 30229, 32114, 33703, 34774, 36474];
+
 /** Rooms written by us, clearly labelled as ours in the game. They fill the map before players do. */
 export const STARTERS: { worry: string; seed: number }[] = [
   'I have an exam and I have not opened the last chapter', 'Tomorrow I present and I will forget my first line', 'Rent is due and my account is almost empty',
@@ -74,7 +77,7 @@ export const STARTERS: { worry: string; seed: number }[] = [
   'My results come out this week', 'One more bill came today', 'I pushed code with a bug before leaving', 'Nobody will come to my talk', 'I said no and now I feel guilty',
   'I am not as far as my classmates', 'Placement season starts and I am not ready', 'I had a fight with my best friend', 'The future is one big dark question',
   'The fridge is empty until payday', 'The demo will break in front of the judges',
-].map((worry, i) => ({ worry, seed: 4100 + i * 17 }));
+].map((worry, i) => ({ worry, seed: SEEDS[i] }));
 
 export const dayKey = (d = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(d);
 

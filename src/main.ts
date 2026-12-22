@@ -4,6 +4,7 @@ import '@fontsource/figtree/latin-700.css';
 import './ui/style.css';
 import * as T from 'three';
 import { isMuted, sound, toggleMute, wake } from './audio.js';
+import { fair, target } from './core/beginner.js';
 import { build, type Built } from './core/generate.js';
 import { builtin, dayKey, needsCare, nightly } from './core/builtin.js';
 import { hash } from './core/rng.js';
@@ -83,7 +84,7 @@ async function create(worry: string, salt = 0) {
   if (mode !== 'building') return;
   if (made.care) return care();
   await new Promise((r) => setTimeout(r, 30));
-  const built = build(made.spec, (hash(worry) + salt * 977 + Math.floor(Math.random() * 1e6)) >>> 0);
+  const built = fair(made.spec, (hash(worry) + salt * 977 + Math.floor(Math.random() * 1e6)) >>> 0, target(net.store.read('learned', 0)), 12, 400);
   session = { built, kind: 'own', roomId: '', worry, tries: 0, best: 0, left: false };
   swap(built, true); frame('build'); paper.classList.remove('wait');
   const spec = built.spec, marks = highlight(line, worry, [...spec.traps.map((t) => t.because), spec.ruleBecause]);
@@ -215,7 +216,7 @@ async function faceOther(from = '') {
 function startNight() { night = { day: dayKey(), index: 0, steps: [] }; nightRoom(); }
 function nightRoom() {
   if (!night) return;
-  const n = nightly(night.day)[night.index], built = build(n.spec, n.seed);
+  const n = nightly(night.day)[night.index], built = fair(n.spec, n.seed, target(night.index), 8);
   session = { built, kind: 'night', roomId: '', worry: n.worry, tries: 0, best: 0, left: false };
   swap(built, true); view!.age = TIMES.furniture; mode = 'ready'; clear(); frame('build');
   ui.append(el('div', 'status', el('h2', '', built.spec.name), el('p', '', `Room ${night.index + 1} of 5 tonight. Everyone gets the same five.`), startRow()), tools());
