@@ -32,8 +32,8 @@ The AI reads your sentence and picks the theme, layout, traps, rule, creature an
 
 The AI does not place anything. Ordinary code [arranges the room](src/core/generate.ts) and [searches for a way out](src/core/sim.ts) before you see it. If it finds none, it tries another arrangement, then removes a trap.
 
-1. `openai/gpt-oss-120b` on Groq, then `openai/gpt-oss-20b`
-2. `gemini-3.5-flash-lite` on Google AI Studio
+1. `gemini-3.5-flash-lite` on Google AI Studio
+2. `openai/gpt-oss-120b` on Groq, then `openai/gpt-oss-20b`
 3. A built-in builder that matches keywords. It is not AI, and the game says so when it is used
 
 ## What is real and what is ours
