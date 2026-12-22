@@ -13,3 +13,4 @@ All times are IST, 22 December 2026.
 - **14:26** Two-player test passed on the real shared map. Phone screens tidied, with a hint button for touch.
 - **14:32** Fairer difficulty. A simulated beginner tries several arrangements of each room, so your first room is gentle and later ones get harder. Link preview and README pictures.
 - **14:58** New players see four step cards, a coached practice room and a demo that plays itself.
+- **17:49** Added the demo video link to the README.
