@@ -51,7 +51,8 @@ export class Stage {
     return r;
   }
 
-  render(dt: number) {
+  /** `real` is the true time since the last frame; long gaps mean the tab was hidden, not that it is slow. */
+  render(dt: number, real = dt) {
     const k = 1 - Math.exp(-dt * 5);
     this.target.lerp(this.aim, k);
     this.zoom += (this.aimZoom - this.zoom) * k;
@@ -69,7 +70,7 @@ export class Stage {
     }
     this.renderer.render(this.scene, c);
     // Drop resolution, then shadows, on machines that cannot keep up.
-    if (document.visibilityState === 'visible' && dt > 0.034) this.slow++; else this.slow = Math.max(0, this.slow - 1);
+    if (document.visibilityState === 'visible' && real > 0.034 && real < 0.25) this.slow++; else this.slow = Math.max(0, this.slow - 1);
     if (this.slow > 45) {
       this.slow = 0;
       if (this.quality > 1) { this.quality = 1; this.renderer.setPixelRatio(1); this.resize(); }

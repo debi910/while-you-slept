@@ -323,7 +323,7 @@ function floorAt(px: number, py: number) { return stage.ray(px, py).ray.intersec
 /* ---------- Loop ---------- */
 let last = performance.now();
 function tick(now: number) {
-  const dt = Math.min(0.05, (now - last) / 1000), time = now / 1000; last = now;
+  const real = (now - last) / 1000, dt = Math.min(0.05, real), time = now / 1000; last = now;
   if (freeze > 0) freeze -= dt;
   else if (view) {
     view.update(dt, time);
@@ -340,7 +340,7 @@ function tick(now: number) {
     }
   }
   if (mode === 'world') town?.update(time);
-  stage.render(dt); requestAnimationFrame(tick);
+  stage.render(dt, real); requestAnimationFrame(tick);
 }
 
 const shared = net.fromLink(location.hash);
