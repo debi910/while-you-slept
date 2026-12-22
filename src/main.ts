@@ -63,11 +63,11 @@ function intro() {
   const card = (n: number, art: HTMLElement, title: string, text: string) => el('li', 'paper step in', el('div', 'art', art), el('div', 'words', el('b', '', `${n}. ${title}`), el('span', '', text)));
   const list = el('ol', 'steps',
     card(1, el('div', 'typed', 'I have an ', el('mark', '', 'exam'), ' and I ', el('mark', '', 'forgot'), ' a chapter'), 'Type your worry', 'One line about what’s keeping you up.'),
-    card(2, pic('./how-room.jpg', 'A toy classroom at night with spikes and a small purple creature'), 'It becomes a room', 'AI turns your words into traps, and the worry chases you.'),
+    card(2, pic('./how-room.jpg', 'A toy classroom at night with spikes and a small purple creature'), 'It becomes a monster', 'AI builds a room from your words, and your worry chases you.'),
     card(3, pic('./how-tv.jpg', 'The creature sitting in front of a red TV'), 'Distract it, get to bed', 'Put a show on the TV, then sneak to bed while it watches.'),
     card(4, pic('./how-map.jpg', 'Many small rooms stitched together'), 'Others face it', 'Leave your room on the map, and see who got through.'));
   [...list.children].forEach((c, i) => { (c as HTMLElement).style.animationDelay = `${0.1 + i * 0.14}s`; });
-  ui.append(el('div', 'intro', el('h1', '', 'While You Slept'), el('p', '', 'A game about the thing keeping you up tonight.'), list,
+  ui.append(el('div', 'intro', el('h1', '', 'While You Slept'), el('p', '', 'A sneaking game where the monster is your own worry.'), list,
     el('div', 'row', button('Try the practice room', 'btn', () => practice(false)), button('Watch a quick demo', 'btn lamp', () => practice(true)), button('Skip, build my own', 'quiet', home))), tools());
 }
 /** The same small room, either coached or playing itself. */
@@ -108,7 +108,7 @@ function home() {
   const form = el('form', 'paper ask', input); const go = el('button', 'btn', 'Build it'); go.type = 'submit'; form.append(go);
   form.addEventListener('submit', (e) => { e.preventDefault(); wake(); const w = input.value.trim() || input.placeholder; void create(w); });
   const done = net.store.read<Record<string, number>>('nights', {})[dayKey()];
-  const box = el('div', 'home in', el('h1', '', 'While You Slept'), el('p', '', net.online ? 'What’s keeping you up? AI turns your worry into a room. Other people face it while you sleep.' : `What’s keeping you up? ${net.noAI ? 'Your' : 'AI turns your'} worry ${net.noAI ? 'becomes' : 'into'} a room. Get past it and get to bed.`), form,
+  const box = el('div', 'home in', el('h1', '', 'While You Slept'), el('p', '', net.online ? 'What’s keeping you up tonight? AI turns it into a monster. Distract it with a TV show, then sneak to bed.' : `What’s keeping you up? ${net.noAI ? 'Your' : 'AI turns your'} worry ${net.noAI ? 'becomes' : 'into'} a room. Get past it and get to bed.`), form,
     el('p', 'try', 'Or try: ', ...HINTS.slice(0, 3).map((h) => button(h, 'quiet', () => void create(h)))),
     el('div', 'row', button(done ? 'Replay tonight’s five' : 'Play tonight’s five', 'btn lamp', startNight), button('Walk the neighbourhood', 'quiet', () => void world()), button('How to play', 'quiet', intro)),
     el('small', '', net.noAI ? 'This backup copy has no live AI. A keyword builder makes the rooms, and your words stay on your device.' : 'Your exact words go to an AI provider to build the room. Other players never see them.'));

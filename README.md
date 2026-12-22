@@ -1,5 +1,7 @@
 # While You Slept
 
+**A sneaking game where the monster is your own worry.**
+
 It's 1 AM and something is on your mind. Type it. AI turns your worry into a small 3D room, and the worry in it chases you. Get past it and get to bed.
 
 **Play: https://while-you-slept.vercel.app**
