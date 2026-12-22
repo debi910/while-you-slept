@@ -248,7 +248,7 @@ export class RoomView {
 
     this.moveHero(dt, time);
     this.moveWorry(dt, time);
-    this.tv.draw(time, s.show);
+    this.tv.draw(performance.now() / 1000, s.show);
     this.tvLight.intensity += ((s.show ? 12 + Math.sin(time * 11) * 2 : 0) - this.tvLight.intensity) * Math.min(1, dt * 6);
     const open = s.show && s.phone; // the bed is inviting once you may use it
     this.lampLight.intensity += ((this.built.room.dark ? (open ? 14 : 4) : open ? 30 + Math.sin(time * 4) * 5 : 10) - this.lampLight.intensity) * Math.min(1, dt * 5);

@@ -10,3 +10,4 @@ All times are IST, 22 December 2026.
 - **14:07** After a win you leave your room and go straight to someone else's. The game tells you when yours is faced. Fixed text overlaps on medium screens.
 - **14:10** Live on Vercel with real AI replies. Sharper writing brief for the AI.
 - **14:22** Shared map connected. The server now replaces AI lines that invent facts about the player, rooms use a wider mix of traps, and Gemini steps in when Groq's free limit is reached.
+- **14:26** Two-player test passed on the real shared map. Phone screens tidied, with a hint button for touch.

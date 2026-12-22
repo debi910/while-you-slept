@@ -4,6 +4,8 @@ It's 1 AM and something is on your mind. Type it. AI turns your worry into a sma
 
 **Play: https://while-you-slept.vercel.app**
 
+![The worry sits down to watch a show while you sneak to bed](docs/show.jpg)
+
 Built for Larpathon, 22 December 2026. The brief was to turn a real problem from daily life into a playable game.
 
 ## The real problem
@@ -17,6 +19,10 @@ At 1 AM a worry feels huge, and you are alone with it. What I actually do is put
 | Putting a show on takes your mind off it | Reach the TV and the worry sits down to watch, with popcorn. The AI writes a silly show each time |
 | The night runs out | Every step costs five minutes, and the alarm is at 7:00 |
 | You think you are the only one awake | Leave your room in the neighbourhood, and see in the morning who else faced it |
+
+| Your words become a room | Rooms other people face |
+|---|---|
+| ![](docs/room.jpg) | ![](docs/map.jpg) |
 
 ## How to play
 

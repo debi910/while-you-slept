@@ -103,7 +103,8 @@ const INVENTED = /^(you|your|the|they|everyone|everything) /i;
 /** The AI's quotes must really be in the player's sentence, otherwise they are dropped. */
 function honest(spec: ReturnType<typeof sanitize>, worry: string) {
   const plain = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim(), said = plain(worry);
-  const keep = (q: string) => (q && plain(q) && said.includes(plain(q)) ? q : '');
+  // Trailing little words ("miss the") look like mistakes when highlighted.
+  const keep = (text: string) => { const q = text.replace(/(\s+(the|a|an|my|to|of|in|and|i))+$/i, ''); return plain(q) && said.includes(plain(q)) ? q : ''; };
   spec.traps.forEach((t) => { t.because = keep(t.because); });
   spec.ruleBecause = keep(spec.ruleBecause);
   // We know one sentence about the player. Lines that claim more are swapped for hand-written ones.

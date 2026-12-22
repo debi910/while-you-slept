@@ -47,8 +47,8 @@ function swap(built: Built, intro: boolean) {
 function frame(kind: 'room' | 'side' | 'build') {
   const wide = innerWidth > 720;
   stage.aim.set(0, kind === 'room' ? 0.75 : 0.5, 0);
-  stage.aimZoom = stage.fitRoom() * (kind === 'room' ? 1 : wide ? 1.12 : 1.05);
-  stage.aimShift = kind === 'side' ? (wide ? { x: 0.36, y: 0 } : { x: 0, y: -0.42 }) : kind === 'build' ? { x: 0, y: wide ? 0.06 : 0.05 } : { x: wide ? -0.07 : 0, y: wide ? 0 : -0.05 };
+  stage.aimZoom = stage.fitRoom() * (kind === 'room' ? 1 : wide ? 1.12 : kind === 'side' ? 1.3 : 1.05);
+  stage.aimShift = kind === 'side' ? (wide ? { x: 0.36, y: 0 } : { x: 0, y: -0.54 }) : kind === 'build' ? { x: 0, y: wide ? 0.06 : 0.05 } : { x: wide ? -0.07 : 0, y: wide ? 0 : -0.05 };
 }
 const tools = () => {
   const t = el('div', 'tools'), m = button(isMuted() ? 'Sound on' : 'Mute', 'quiet', () => { m.textContent = toggleMute() ? 'Sound on' : 'Mute'; }); t.append(m); return t;
@@ -95,7 +95,7 @@ async function create(worry: string, salt = 0) {
   spec.traps.forEach((x) => { const label = x.label; events.push({ at: t + 0.4, run: () => pick(cap(label), x.because ? `because you said “${x.because}”` : 'added by the builder', x.because) }); t += TIMES.gap; });
   if (spec.rule !== 'none') { events.push({ at: t + 0.4, run: () => pick(cap(RULES[spec.rule].plain), spec.ruleBecause ? `because you said “${spec.ruleBecause}”` : 'the rule of this room', spec.ruleBecause) }); t += TIMES.gap; }
   events.push({ at: t + 0.3, run: () => { pick(spec.worry.name, 'This is what chases you', ''); picks.append(el('div', 'paper pick tv in', el('b', '', spec.show.title), el('span', '', 'A show to distract it, on the TV'))); } });
-  events.push({ at: view!.introEnds + 0.3, run: () => { sub.textContent = `Tried ${built.attempts} ${built.attempts === 1 ? 'arrangement' : 'arrangements'} and found a way to bed in ${built.best.length} steps. Now you find one.`; status.append(startRow()); mode = 'ready'; } });
+  events.push({ at: view!.introEnds + 0.3, run: () => { sub.textContent = `Tried ${built.attempts} ${built.attempts === 1 ? 'arrangement' : 'arrangements'} and found a way to bed in ${built.best.length} steps. Now you find one.`; status.append(startRow()); picks.classList.add('done'); mode = 'ready'; } });
 }
 const startRow = () => { const r = el('div', 'row', button('Start', 'btn', play)); r.style.marginTop = '14px'; return r; };
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -125,7 +125,7 @@ function play() {
   const show = el('div', 'onair', view.screen, el('b', '', session.built.spec.show.title), el('span')); show.hidden = true;
   const key = (k: string, t: string) => el('span', '', el('kbd', '', k), t);
   ui.append(el('div', 'top', el('h1', '', session.built.spec.name), goal), el('div', 'clock', c, tries),
-    el('div', 'keys', key('Arrows', 'move'), key('Space', 'breathe'), key('R', 'restart'), key('H', 'hint'), key('Esc', 'leave')), bubble, tip, show, button('Breathe', 'btn lamp breathe', () => act(BREATHE)), button('Leave', 'quiet leave', home));
+    el('div', 'keys', key('Arrows', 'move'), key('Space', 'breathe'), key('R', 'restart'), key('H', 'hint'), key('Esc', 'leave')), bubble, tip, show, button('Breathe', 'btn lamp breathe', () => act(BREATHE)), button('Hint', 'quiet hint', hint), button('Leave', 'quiet leave', home));
   hud = { goal, clock: c, tries, bubble, tip, show }; refresh();
 }
 function refresh() {
@@ -139,7 +139,7 @@ function refresh() {
   const learned = net.store.read('learned', 0);
   let tip = '';
   if (learned < 2 && !s.over) tip = s.step === 0 ? 'Move with the arrow keys, or swipe. Time only passes when you do.' : s.panic >= 4 && !s.watching ? 'Running feeds it. Stop and breathe: Space, or tap.' : '';
-  if (!tip && !s.step && session.tries > 3) tip = 'Stuck? H shows your next step.';
+  if (!tip && !s.step && session.tries > 3) tip = matchMedia('(pointer: coarse)').matches ? 'Stuck? Hint shows your next step.' : 'Stuck? H shows your next step.';
   hud.tip.hidden = !tip; hud.tip.textContent = tip;
   const { captions } = session.built.spec.show; hud.show.hidden = !s.watching;
   if (s.watching) hud.show.querySelector('span')!.textContent = captions[Math.min(captions.length - 1, Math.floor((WATCH_STEPS - 1 - s.watching) / 2))];
@@ -243,7 +243,7 @@ async function world(focus = '', open = true) {
   stage.sky('#10231f'); stage.ambient.intensity = 1.1; stage.moon.intensity = 1.5;
   const own = houses.find((h) => h.id === focus) ?? null; stage.aim.copy(town.at(own?.slot ?? 0)); if (own) stage.target.copy(stage.aim); stage.aimZoom = 21; stage.aimShift = { x: 0, y: 0 }; town.highlight(null, own);
   clear(); const players = houses.filter((h) => !h.ours).length;
-  ui.append(el('div', 'top paper map', el('h2', '', 'The neighbourhood'), el('p', 'goal', `${players ? `${players} left by players, ` : ''}${houses.length - players} built by us to start it off.${shared ? '' : ' The shared map is not reachable, so this is what is on your device.'}`)),
+  ui.append(el('div', 'top paper map', el('h2', '', 'The neighbourhood'), el('p', 'goal', `${players ? `${players} left by ${players === 1 ? 'a player' : 'players'}, ` : ''}${houses.length - players} built by us to start it off.${shared ? '' : ' The shared map is not reachable, so this is what is on your device.'}`)),
     el('div', 'keys', el('span', '', 'Drag to look around. Scroll to zoom. Click a room to face it.')), el('div', 'tools', button('Home', 'quiet', home)));
   if (own && open) choose(own);
 }
@@ -260,12 +260,13 @@ function visit(h: House) {
 
 /* ---------- Morning report ---------- */
 const CAUSE: Partial<Record<Cause, string>> = { worry: 'were caught by the worry itself', spikes: 'fell to the spikes', lane: 'were hit by what flies across', patrol: 'walked into the guard', dawn: 'ran out of night' };
+const CAUSE_ONE: Partial<Record<Cause, string>> = { worry: 'was caught by the worry itself', spikes: 'ended on the spikes', lane: 'was hit by what flies across', patrol: 'walked into the guard', dawn: 'ran out of night' };
 async function morning(known: net.Report | null = null) {
   const r = known ?? await net.report(); if (!r || (!known && mode !== 'home')) return;
   mode = 'panel'; clear(); swap(build(r.room.spec, r.room.seed), false); frame('side');
   const lost = r.faced - r.beaten, tries = (n: number) => `${n} ${n === 1 ? 'try' : 'tries'}`;
   ui.append(el('div', 'paper note in', el('h2', '', 'While you slept'), el('p', '', `Your worry, ${r.room.name}, was faced in ${tries(r.faced)}. `, el('b', '', r.beaten ? `${r.beaten} made it to bed.` : 'Nobody has made it to bed yet.'), r.best ? ` The quickest was asleep by ${clock(r.best)}.` : ''),
-    el('p', '', lost && CAUSE[r.cause as Cause] ? `Most of the others ${CAUSE[r.cause as Cause]}.` : 'You weren’t the only one up with it.'), el('p', 'dim', r.room.spec.morning),
+    el('p', '', lost && CAUSE[r.cause as Cause] ? lost === 1 ? `The other try ${CAUSE_ONE[r.cause as Cause]}.` : `Most of the others ${CAUSE[r.cause as Cause]}.` : 'You weren’t the only one up with it.'), el('p', 'dim', r.room.spec.morning),
     el('div', 'row', button('See it in the neighbourhood', 'btn', () => void world(r.room.id)), button('What’s on my mind tonight', 'quiet', home))), tools());
   net.markSeen();
 }
