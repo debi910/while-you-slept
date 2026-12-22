@@ -176,14 +176,14 @@ export class Sim {
    * Looks for a short winning list of actions, exploring the most promising
    * states first. The answer is proven to work, but is not always the shortest.
    */
-  solve(cap = 20000): Action[] | null {
+  solve(cap = 20000, from: State = begin(this.room)): Action[] | null {
     const { room } = this, toTv = distances(room.walls, room.tv), toBed = distances(room.walls, room.bed);
     const toPhone = room.phone < 0 ? null : distances(room.walls, room.phone);
     const guess = (s: State) => Math.max(
       s.show ? toBed[s.pos] : toTv[s.pos] + toBed[room.tv],
       s.phone || !toPhone ? 0 : toPhone[s.pos] + toBed[room.phone]);
     interface Node { s: State; parent: Node | null; a: Action; g: number }
-    const first = begin(room), seen = new Set([this.key(first)]), buckets: Node[][] = [];
+    const first = from, seen = new Set([this.key(first)]), buckets: Node[][] = [];
     const push = (n: Node) => (buckets[n.g + guess(n.s)] ??= []).push(n);
     push({ s: first, parent: null, a: BREATHE, g: 0 });
     let opened = 0;

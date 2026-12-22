@@ -12,13 +12,13 @@ At 1 AM a worry feels huge, and you are alone with it. What I actually do is put
 |---|---|
 | The more you fight it, the bigger it gets | Running feeds the worry. It grows and speeds up |
 | Stopping for a moment helps | Breathing calms you, and a calm worry stops moving |
-| Putting a show on takes your mind off it | Reach the TV and the worry sits down to watch, with popcorn |
+| Putting a show on takes your mind off it | Reach the TV and the worry sits down to watch, with popcorn. The AI writes a silly show each time |
 | The night runs out | Every step costs five minutes, and the alarm is at 7:00 |
 | You think you are the only one awake | Leave your room in the neighbourhood, and see in the morning who else faced it |
 
 ## How to play
 
-Arrow keys or WASD to move, Space to breathe, R to restart, Esc to leave. On a phone, swipe to move and tap to breathe. Time only passes when you act.
+Arrow keys or WASD to move, Space to breathe, R to restart, H for a hint, Esc to leave. On a phone, swipe to move and tap to breathe. Time only passes when you act.
 
 - **Build it:** your own worry, built by AI
 - **Tonight's five:** the same five rooms for everyone, new each day
@@ -26,7 +26,7 @@ Arrow keys or WASD to move, Space to breathe, R to restart, Esc to leave. On a p
 
 ## What the AI does, and what it does not
 
-The AI reads your sentence and picks the theme, layout, traps, rule, creature, names and lines from a [fixed menu](src/core/menu.ts). The game highlights the words it reacted to, and drops any quote you did not write.
+The AI reads your sentence and picks the theme, layout, traps, rule, creature and TV set from a [fixed menu](src/core/menu.ts). It writes the names, the worry's lines and the show itself. The game highlights the words it reacted to, and drops any quote you did not write.
 
 The AI does not place anything. Ordinary code [arranges the room](src/core/generate.ts) and [searches for a way out](src/core/sim.ts) before you see it. If it finds none, it tries another arrangement, then removes a trap.
 

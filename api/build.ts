@@ -1,5 +1,5 @@
 import { builtin, needsCare } from '../src/core/builtin.js';
-import { BODIES, COLOURS, LAYOUTS, RULES, sanitize, THEMES, TRAPS } from '../src/core/menu.js';
+import { BODIES, COLOURS, LAYOUTS, RULES, sanitize, SETS, STARS, THEMES, TRAPS } from '../src/core/menu.js';
 
 /** Runs on the server so the keys never reach the browser. */
 export const config = { maxDuration: 20 };
@@ -10,7 +10,7 @@ const list = (o: Record<string, { cost: number; plain: string }>) =>
 const SYSTEM = `You turn one night-time worry into a small game room where the worry chases a sleepwalker.
 You only choose from the menu below. Code places everything and checks the room can be beaten.
 Reply with JSON only, in exactly this shape:
-{"care":false,"name":"","theme":"","layout":"","traps":[{"type":"","label":"","because":""}],"rule":"","ruleBecause":"","worry":{"name":"","body":"","colour":"","eyes":2,"loud":["","",""],"quiet":["","",""]},"morning":""}
+{"care":false,"name":"","theme":"","layout":"","traps":[{"type":"","label":"","because":""}],"rule":"","ruleBecause":"","worry":{"name":"","body":"","colour":"","eyes":2,"loud":["","",""],"quiet":["","",""]},"show":{"title":"","star":"","set":"","captions":["","",""]},"morning":""}
 
 theme: ${THEMES.join(', ')}
 layout: ${LAYOUTS.join(', ')}
@@ -21,6 +21,8 @@ ${list(RULES)}
 Traps plus rule may cost at most 4. Never combine ice with conveyor or crumble.
 body: ${BODIES.join(', ')}
 colour: ${COLOURS.join(', ')}
+show star: ${STARS.join(', ')}
+show set: ${SETS.join(', ')}
 
 How to write:
 - name: a specific, slightly funny room title of 2 to 4 words. Never quote private details or people's names from the worry.
@@ -29,6 +31,7 @@ How to write:
 - ruleBecause: the same for the rule, or "" for none.
 - loud: three short things the worry says when the player panics. Exaggerated and specific to the worry, never cruel about the person, their body or their worth.
 - quiet: three short, true, calmer versions of those same thoughts. Plain, not cheesy, no advice about health.
+- show: the player beats the worry by putting on a silly TV show that distracts it. Invent an absurd show that has nothing to do with the worry. title: 2 to 4 words. captions: three deadpan, funny lines from the episode, at most 8 words each, in story order.
 - morning: one kind, specific sentence for the next morning, at most 14 words.
 - Use the language the worry was written in. No emoji.
 - If the worry mentions suicide, self-harm, abuse or immediate danger, reply only {"care":true}.

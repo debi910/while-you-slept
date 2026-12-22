@@ -35,6 +35,16 @@ const KINDS: Kind[] = [
     traps: [['spikes', 'sharp little thoughts'], ['teleport', 'the same thought again'], ['crumble', 'plans coming apart'], ['patrol', 'the part of you keeping watch']],
     loud: ['What if it all goes wrong?', 'You should have done more.', 'You will be tired tomorrow.'], quiet: ['It has not happened.', 'You can start with one thing.', 'Resting still counts.'], morning: 'It looked bigger in the dark.' },
 ];
+const SHOWS = [
+  { title: 'Goat Court', star: 'goat', set: 'city', captions: ['The goat objects.', 'The judge is also a goat.', 'They eat the evidence.'] },
+  { title: 'Duck Submarine', star: 'duck', set: 'sea', captions: ['The duck forgot how to float.', 'Captain Quack blames the sea.', 'They find a second, wetter sea.'] },
+  { title: 'Snail Grand Prix', star: 'snail', set: 'desert', captions: ['Lap one began on Tuesday.', 'A leaf overtakes everyone.', 'The crowd has moved house.'] },
+  { title: 'Robot Learns to Toast', star: 'robot', set: 'kitchen', captions: ['The robot asks the bread for consent.', 'The bread is thinking about it.', 'The toaster wants a lawyer.'] },
+  { title: 'Octopus Hand Models', star: 'octopus', set: 'sea', captions: ['Eight gloves, one contract.', 'Arm five has its own agent.', 'The rival is a mitten.'] },
+  { title: 'Cake in Space', star: 'cake', set: 'space', captions: ['Nobody packed a fork.', 'The moon is not cheese. Awkward.', 'Ground control wants a slice.'] },
+  { title: 'The Duck Who Sold Hats', star: 'duck', set: 'meadow', captions: ['Every hat is a smaller duck.', 'Business is flapping.', 'A horse asks for a refund.'] },
+  { title: 'Midnight Snail Detective', star: 'snail', set: 'city', captions: ['He will reach the scene by Friday.', 'The clue was lettuce.', 'He ate the clue.'] },
+];
 const LAYOUT = ['open', 'corridors', 'islands', 'spiral', 'cross', 'split'];
 
 export function builtin(worry: string, salt = 0): RoomSpec {
@@ -45,12 +55,13 @@ export function builtin(worry: string, salt = 0): RoomSpec {
     if (hits.length > score) { best = k; score = hits.length; found = tokens.find((t) => t.startsWith(hits[0])) ?? ''; }
   }
   const r = rng(hash(lower) + salt), traps = r.shuffle(best.traps).slice(0, 2 + r.int(2));
-  const rule = /dark|unknown|future|alone/.test(lower) ? 'dark' : /late|time|deadline|tomorrow|soon/.test(lower) ? 'rush' : r.pick(['none', 'none', 'mirror', 'dark', 'rush']);
+  const dark = /\b(dark|unknown|future|alone)\b/.exec(lower), soon = /\b(late|time|deadline|tomorrow|soon|tonight)\b/.exec(lower);
+  const rule = dark ? 'dark' : soon ? 'rush' : r.pick(['none', 'none', 'mirror', 'dark', 'rush']);
   return sanitize({
-    name: r.pick(best.names), theme: best.theme, layout: r.pick(LAYOUT), rule, ruleBecause: '',
+    name: r.pick(best.names), theme: best.theme, layout: r.pick(LAYOUT), rule, ruleBecause: (dark ?? soon)?.[0] ?? '',
     traps: traps.map(([type, label]) => ({ type, label, because: found })),
     worry: { name: r.pick(best.worry), body: best.body, colour: best.colour, eyes: 1 + r.int(3), loud: best.loud, quiet: best.quiet },
-    morning: best.morning,
+    show: r.pick(SHOWS), morning: best.morning,
   });
 }
 

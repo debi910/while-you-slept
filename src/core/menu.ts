@@ -31,6 +31,11 @@ export type Body = (typeof BODIES)[number];
 export const COLOURS = ['red', 'gold', 'teal', 'plum', 'blue', 'moss'] as const;
 export type Colour = (typeof COLOURS)[number];
 
+export const STARS = ['goat', 'duck', 'robot', 'snail', 'cake', 'octopus'] as const;
+export type Star = (typeof STARS)[number];
+export const SETS = ['meadow', 'sea', 'space', 'city', 'kitchen', 'desert'] as const;
+export type SetName = (typeof SETS)[number];
+
 export const BUDGET = 4;
 export const MAX_TRAPS = 3;
 /** Pairs that fight each other: both move you, or you cannot stop in time. */
@@ -48,6 +53,8 @@ export interface RoomSpec {
   rule: Rule;
   ruleBecause: string;
   worry: { name: string; body: Body; colour: Colour; eyes: number; loud: string[]; quiet: string[] };
+  /** what is on TV: something silly that has nothing to do with the worry */
+  show: { title: string; star: Star; set: SetName; captions: string[] };
   morning: string;
 }
 
@@ -112,6 +119,12 @@ export function sanitize(raw: unknown): RoomSpec {
       eyes: Math.min(5, Math.max(1, Math.round(Number(w.eyes)) || 2)),
       loud: lines(w.loud, ['What if it all goes wrong?', 'You should have done more.']),
       quiet: lines(w.quiet, ['It is one day.', 'You can start with one thing.']),
+    },
+    show: {
+      title: text(r.show?.title, 32, 'Goat Court'),
+      star: oneOf(r.show?.star, STARS, 'goat'),
+      set: oneOf(r.show?.set, SETS, 'city'),
+      captions: lines(r.show?.captions, ['The goat objects.', 'The judge is also a goat.', 'Everyone eats the evidence.']),
     },
     morning: text(r.morning, 120, 'It looked bigger in the dark.'),
   };

@@ -30,7 +30,7 @@ export class RoomView {
   private tiles: T.InstancedMesh;
   private tileY: Float32Array; private tileDip: Float32Array; private tileDelay: Float32Array;
   private hero = hero();
-  private worry; private bed = bed(); private tv = television(); private phone: T.Group | null = null;
+  private worry; private bed = bed(); private tv: ReturnType<typeof television>; private phone: T.Group | null = null;
   private spikes: { o: T.Group; phase: number }[] = [];
   private crumble: T.Group[] = [];
   private belts: { o: T.Group; dir: number }[] = [];
@@ -43,12 +43,14 @@ export class RoomView {
   private breath: T.Mesh;
   private dust: { m: T.Mesh; v: T.Vector3; life: number }[] = [];
   private path: T.Vector3[] = []; private leg = 0; private legTime = 0.11; private slide = false; private heroAngle = 0; private flop = 0; private inhale = 0;
+  private arrow = new T.Mesh(new T.RingGeometry(0.26, 0.4, 28), new T.MeshBasicMaterial({ color: '#ffd98a', transparent: true, opacity: 0.95, depthTest: false }));
   private bump = new T.Vector3(); private hopSquash = 0;
   private worryFrom = new T.Vector3(); private worryTo = new T.Vector3(); private worryT = 1; private worryAngle = 0; private worrySize = 1;
   hover = -1;
 
   constructor(readonly built: Built, private stage: Stage, intro = true) {
     const { room, spec } = built, pal = PALETTES[spec.theme], r = rng(built.seed + 5), g = this.group;
+    this.tv = television(spec.show.star, spec.show.set);
     this.sim = new Sim(room); this.state = begin(room);
     this.introEnds = intro ? TIMES.traps + spec.traps.length * TIMES.gap + (spec.rule === 'none' ? 0 : TIMES.gap) + TIMES.gap + TIMES.after : 0;
     if (!intro) this.age = 99;
@@ -93,6 +95,7 @@ export class RoomView {
     this.path = [place(room.start)]; this.hero.body.position.y = 0;
     this.breath = ring(this.hero.group, 0.42, 0.025, '#bfe9ff', 0, 0.05, 0, 0.9); this.breath.rotation.x = Math.PI / 2; this.breath.visible = false;
     g.add(this.heroLight);
+    this.arrow.rotation.x = -Math.PI / 2; this.arrow.visible = false; this.arrow.renderOrder = 5; g.add(this.arrow);
     for (let i = 0; i < 18; i++) { const m = ball(g, 0.06, '#e9d9b8', 0, -50, 0); m.castShadow = false; this.dust.push({ m, v: new T.Vector3(), life: 0 }); }
 
     // The dark rule: only the hero, the bed lamp and the TV give light.
@@ -199,7 +202,9 @@ export class RoomView {
 
   poke(cell: number) { this.tileDip[cell] = Math.max(this.tileDip[cell], 0.09); }
 
-  heroOnScreen() { return this.hero.group.position.clone().setY(1.3); }
+  get screen() { return this.tv.canvas; }
+  /** Marks one square, used by the hint. */
+  point(cell: number) { this.arrow.visible = cell >= 0; if (cell >= 0) this.arrow.position.copy(place(cell, 0.06)); }
   worryOnScreen() { return this.worry.group.position.clone().setY(1.25 * this.worrySize); }
 
   update(dt: number, time: number) {
@@ -224,6 +229,7 @@ export class RoomView {
       p.o.position.y += ((up ? 0 : next ? -0.3 : -0.47) + (next && !up ? Math.sin(time * 40) * 0.012 : 0) - p.o.position.y) * Math.min(1, dt * 22);
     }
     this.crumble.forEach((o, i) => { if (s.gone & (1 << i)) { o.position.y -= dt * 6; o.rotation.x += dt * 1.6; o.visible = o.position.y > -4; } });
+    if (this.arrow.visible) this.arrow.scale.setScalar(1 + Math.sin(time * 6) * 0.12);
     for (const b of this.belts) b.o.position.z = (time * 0.5) % 0.3 - 0.15;
     for (const o of this.swirl) o.rotation.y = time * 3;
     if (this.phone?.visible && this.age > this.introEnds) { const buzz = (s.step + 1) % 6 === 0; this.phone.rotation.y = buzz ? Math.sin(time * 60) * 0.12 : 0; }

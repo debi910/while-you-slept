@@ -8,7 +8,7 @@ import { build, type Built } from './core/generate.js';
 import { builtin, dayKey, needsCare, nightly } from './core/builtin.js';
 import { hash } from './core/rng.js';
 import { RULES } from './core/menu.js';
-import { BREATHE, CALM, clock, SIZE, at, type Action, type Cause } from './core/sim.js';
+import { BREATHE, CALM, clock, neighbour, SIZE, WATCH_STEPS, at, type Action, type Cause } from './core/sim.js';
 import * as net from './net.js';
 import { PALETTES } from './render/kit.js';
 import { Neighbourhood, type House } from './render/neighbourhood.js';
@@ -48,7 +48,7 @@ function frame(kind: 'room' | 'side' | 'build') {
   const wide = innerWidth > 720;
   stage.aim.set(0, kind === 'room' ? 0.75 : 0.5, 0);
   stage.aimZoom = stage.fitRoom() * (kind === 'room' ? 1 : wide ? 1.12 : 1.05);
-  stage.aimShift = kind === 'side' ? (wide ? { x: 0.36, y: 0 } : { x: 0, y: -0.42 }) : kind === 'build' ? { x: 0, y: wide ? 0.06 : 0.05 } : { x: 0, y: wide ? 0 : -0.05 };
+  stage.aimShift = kind === 'side' ? (wide ? { x: 0.36, y: 0 } : { x: 0, y: -0.42 }) : kind === 'build' ? { x: 0, y: wide ? 0.06 : 0.05 } : { x: wide ? -0.07 : 0, y: wide ? 0 : -0.05 };
 }
 const tools = () => {
   const t = el('div', 'tools'), m = button(isMuted() ? 'Sound on' : 'Mute', 'quiet', () => { m.textContent = toggleMute() ? 'Sound on' : 'Mute'; }); t.append(m); return t;
@@ -65,6 +65,7 @@ function home() {
   form.addEventListener('submit', (e) => { e.preventDefault(); wake(); const w = input.value.trim() || input.placeholder; void create(w); });
   const done = net.store.read<Record<string, number>>('nights', {})[dayKey()];
   const box = el('div', 'home in', el('h1', '', 'While You Slept'), el('p', '', 'What’s keeping you up? AI turns your worry into a room. Get past it and get to bed.'), form,
+    el('p', 'try', 'Or try: ', ...HINTS.slice(0, 3).map((h) => button(h, 'quiet', () => void create(h)))),
     el('div', 'row', button(done ? 'Replay tonight’s five' : 'Play tonight’s five', 'btn lamp', startNight), button('Walk the neighbourhood', 'quiet', () => void world())),
     el('small', '', 'Your exact words go to an AI provider to build the room. Other players never see them.'));
   ui.append(box, tools());
@@ -93,7 +94,7 @@ async function create(worry: string, salt = 0) {
   let t = TIMES.traps;
   spec.traps.forEach((x) => { const label = x.label; events.push({ at: t + 0.4, run: () => pick(cap(label), x.because ? `because you said “${x.because}”` : 'added by the builder', x.because) }); t += TIMES.gap; });
   if (spec.rule !== 'none') { events.push({ at: t + 0.4, run: () => pick(cap(RULES[spec.rule].plain), spec.ruleBecause ? `because you said “${spec.ruleBecause}”` : 'the rule of this room', spec.ruleBecause) }); t += TIMES.gap; }
-  events.push({ at: t + 0.3, run: () => pick(spec.worry.name, 'This is what chases you', '') });
+  events.push({ at: t + 0.3, run: () => { pick(spec.worry.name, 'This is what chases you', ''); picks.append(el('div', 'paper pick tv in', el('b', '', spec.show.title), el('span', '', 'A show to distract it, on the TV'))); } });
   events.push({ at: view!.introEnds + 0.3, run: () => { sub.textContent = `Tried ${built.attempts} ${built.attempts === 1 ? 'arrangement' : 'arrangements'} and found a way to bed in ${built.best.length} steps. Now you find one.`; status.append(startRow()); mode = 'ready'; } });
 }
 const startRow = () => { const r = el('div', 'row', button('Start', 'btn', play)); r.style.marginTop = '14px'; return r; };
@@ -110,21 +111,22 @@ function care() {
   mode = 'panel'; clear(); if (view) view.group.visible = true; frame('side');
   const a = (label: string, href: string) => { const x = el('a', 'btn', label); x.href = href; if (href.startsWith('http')) { x.target = '_blank'; x.rel = 'noopener'; } return x; };
   ui.append(el('div', 'paper note in', el('h2', '', 'This one isn’t a game'), el('p', '', 'That sounds really heavy, and you deserve a person to talk to, not a room to run through. If you are in danger right now, please call your local emergency number.'),
-    el('div', 'row', a('Find a free helpline', 'https://findahelpline.com'), a('In India: 14416', 'tel:14416')), el('p', 'dim', 'Tele MANAS (14416) is the Indian government’s free mental health line. Nothing you typed was saved.'), button('Back', 'quiet', home)));
+    el('div', 'row', a('Find a free helpline', 'https://findahelpline.com'), a('In India: 14416', 'tel:14416')), el('p', 'dim', 'Tele MANAS (14416) is the Indian government’s free mental health line. We did not save what you typed.'), button('Back', 'quiet', home)));
 }
 
 /* ---------- Playing ---------- */
-let hud: { goal: HTMLElement; clock: HTMLElement; tries: HTMLElement; bubble: HTMLElement; tip: HTMLElement } | null = null;
+let hud: { goal: HTMLElement; clock: HTMLElement; tries: HTMLElement; bubble: HTMLElement; tip: HTMLElement; show: HTMLElement } | null = null;
 function play() {
   if (!session || !view) return;
   events = []; clear(); mode = 'play'; queued = held = null; after = 0; session.tries++;
   if (view.state.step) view.reset();
   view.age = Math.max(view.age, view.introEnds + 1); frame('room');
   const goal = el('p', 'goal'), c = el('div', 'big'), tries = el('p'), bubble = el('div', 'say'), tip = el('div', 'paper tip'); bubble.style.opacity = '0'; tip.hidden = true;
+  const show = el('div', 'onair', view.screen, el('b', '', session.built.spec.show.title), el('span')); show.hidden = true;
   const key = (k: string, t: string) => el('span', '', el('kbd', '', k), t);
   ui.append(el('div', 'top', el('h1', '', session.built.spec.name), goal), el('div', 'clock', c, tries),
-    el('div', 'keys', key('Arrows', 'move'), key('Space', 'breathe'), key('R', 'restart'), key('Esc', 'leave')), bubble, tip, button('Breathe', 'btn lamp breathe', () => act(BREATHE)));
-  hud = { goal, clock: c, tries, bubble, tip }; refresh();
+    el('div', 'keys', key('Arrows', 'move'), key('Space', 'breathe'), key('R', 'restart'), key('H', 'hint'), key('Esc', 'leave')), bubble, tip, show, button('Breathe', 'btn lamp breathe', () => act(BREATHE)), button('Leave', 'quiet leave', home));
+  hud = { goal, clock: c, tries, bubble, tip, show }; refresh();
 }
 function refresh() {
   if (!hud || !view || !session) return;
@@ -136,14 +138,25 @@ function refresh() {
   panicEl.style.opacity = String(Math.max(0, (s.panic - 2) / 9)); document.title = `${clock(s.step)} · While You Slept`;
   const learned = net.store.read('learned', 0);
   let tip = '';
-  if (learned < 2 && !s.over) tip = s.step === 0 ? 'Move with the arrow keys, or swipe. Time only passes when you do.' : s.panic >= 4 ? 'Running feeds it. Stop and breathe: Space, or tap.' : '';
+  if (learned < 2 && !s.over) tip = s.step === 0 ? 'Move with the arrow keys, or swipe. Time only passes when you do.' : s.panic >= 4 && !s.watching ? 'Running feeds it. Stop and breathe: Space, or tap.' : '';
+  if (!tip && !s.step && session.tries > 3) tip = 'Stuck? H shows your next step.';
   hud.tip.hidden = !tip; hud.tip.textContent = tip;
+  const { captions } = session.built.spec.show; hud.show.hidden = !s.watching;
+  if (s.watching) hud.show.querySelector('span')!.textContent = captions[Math.min(captions.length - 1, Math.floor((WATCH_STEPS - 1 - s.watching) / 2))];
+}
+/** Asks the way-out checker for the next good move from exactly where you are. */
+function hint() {
+  if (mode !== 'play' || !view || !hud || !session) return;
+  const way = view.sim.solve(20000, view.state); hud.tip.hidden = false;
+  if (!way) { hud.tip.textContent = 'No way out from here any more. R starts again.'; return; }
+  const a = way[0], dir = view.built.room.mirror && a !== BREATHE && a % 2 ? 4 - a : a;
+  hud.tip.textContent = a === BREATHE ? 'Breathe now.' : 'Step on the ring.'; view.point(a === BREATHE ? view.state.pos : neighbour(view.state.pos, dir));
 }
 function act(a: Action) {
   if (mode === 'ready') { play(); return; }
   if (mode !== 'play' || !view || !session) return;
   if (view.busy || freeze > 0) { queued = a; return; }
-  const before = view.state, t = view.play(a), s = t.state;
+  view.point(-1); const before = view.state, t = view.play(a), s = t.state;
   if (t.bumped) { sound.bump(); return; }
   if (a === BREATHE) sound.breathe(); else sound.step(s.panic);
   if (!before.show && s.show) { sound.show(); say('A show is on. The worry is watching.'); }
@@ -154,7 +167,7 @@ function act(a: Action) {
     const speak = (text: string, cls: string) => { bubble.className = `say ${cls}`; bubble.textContent = text; bubble.style.opacity = '1'; talk = 1.9; };
     if (before.panic < 5 && s.panic >= 5) speak(w.loud[Math.floor(Math.random() * w.loud.length)], 'loud');
     else if (before.panic >= CALM && s.panic < CALM && !s.watching) speak(w.quiet[Math.floor(Math.random() * w.quiet.length)], 'calm');
-    else if (!before.show && s.show) speak('Ooh. What’s this?', 'calm');
+    else if (!before.show && s.show) bubble.style.opacity = '0';
     else if (before.watching && !s.watching) speak('Wait. Where did you go?', 'loud');
   }
   if (s.over) finish(s.over === 'won'); refresh();
@@ -173,7 +186,7 @@ function wonPanel() {
   if (night) return nightNext(steps);
   mode = 'panel'; clear(); frame('side');
   const beat = steps < par ? 'You beat the checker’s own route.' : steps === par ? 'That matches the checker’s route.' : `The checker found a way that gets you there by ${clock(par)}.`;
-  const row = el('div', 'row'), note = el('div', 'paper note in', el('h2', '', `Asleep at ${clock(steps)}`), el('p', '', `${hours(steps)} of sleep before the 7:00 alarm. ${beat}`), el('p', 'dim', spec.morning), row);
+  const row = el('div', 'row'), note = el('div', 'paper note in', el('h2', '', `Asleep at ${clock(steps)}`), el('p', '', `${hours(steps)} of sleep before the 7:00 alarm. ${beat}`), el('p', 'dim', `${spec.morning} Tonight’s show was ${spec.show.title}.`), row);
   row.append(button('One more try', 'btn', play));
   if (session.kind === 'own' && !session.left) row.append(button('Leave it in the neighbourhood', 'btn lamp', () => void leaveRoom()));
   row.append(button('Copy a link to this room', 'quiet', () => void copy(net.toLink(spec, session!.built.seed), 'Link copied. Send it to a friend.')),
@@ -224,7 +237,7 @@ async function world(focus = '') {
   if (own) choose(own);
 }
 function choose(h: House) {
-  hoverHouse = h; town?.highlight(h, null); document.querySelector('.card')?.remove();
+  hoverHouse = h; town?.highlight(h, null); document.querySelectorAll('.card, .keys').forEach((n) => n.remove());
   const facts = h.faced ? `${h.faced} ${h.faced === 1 ? 'try' : 'tries'} so far, ${h.beaten} got to bed.` : 'Nobody has faced this one yet.';
   ui.append(el('div', 'paper card in', el('h2', '', h.spec.name), el('p', '', `${h.mine ? 'You left this here.' : h.ours ? 'Built by us.' : 'Left by a player.'} ${facts}`), el('div', 'row', button('Face it', 'btn', () => visit(h)))));
 }
@@ -252,6 +265,7 @@ addEventListener('keydown', (e) => {
   if (e.target instanceof HTMLInputElement || e.ctrlKey || e.metaKey) return;
   if (e.code === 'Escape' && mode !== 'home') { home(); return; }
   if (e.code === 'KeyR' && (mode === 'play' || mode === 'after') && session) { play(); return; }
+  if (e.code === 'KeyH') { hint(); return; }
   const a = KEYS[e.code]; if (a === undefined || !['play', 'ready', 'after'].includes(mode)) return;
   if (e.target instanceof HTMLButtonElement && e.code === 'Space' && mode !== 'play') return;
   e.preventDefault(); wake(); if (e.repeat) return;

@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import type { Body, Colour, Theme, Trap } from '../core/menu.js';
+import type { Body, Colour, SetName, Star, Theme, Trap } from '../core/menu.js';
 import { rng } from '../core/rng.js';
 
 const materials = new Map<string, T.MeshStandardMaterial>();
@@ -142,7 +142,21 @@ export function bed() {
   return { group: g, cover };
 }
 
-export function television() {
+const SKY: Record<SetName, [string, string, string]> = {
+  meadow: ['#8fd3e8', '#7fa650', '#fff3c4'], sea: ['#2f7f9c', '#e0c27a', '#bfe9ff'], space: ['#1b1f3d', '#8a8fa8', '#fff3c4'],
+  city: ['#e8a06a', '#5b5f6b', '#33363f'], kitchen: ['#f3dcae', '#c26a45', '#ffffff'], desert: ['#f4c27a', '#d08b4a', '#d9492b'],
+};
+/** Tiny pixel actors, one character per pixel. */
+const SPRITES: Record<Star, { rows: string[]; ink: Record<string, string> }> = {
+  goat: { rows: ['h..h......', '.hh.......', 'wwww......', 'wkww......', 'pwwwwwwwww', '.b.wwwwwww', '...wwwwwww', '...w.w.w.w', '...k.k.k.k'], ink: { h: '#a08050', w: '#ffffff', k: '#22282a', p: '#e79a94', b: '#a08050' } },
+  duck: { rows: ['..yyy.....', '.ykyy.....', 'ooyyy.....', '..yyy...y.', '..yyyyyyy.', '..yydddyy.', '...yyyyy..', '....o.o...', '...oo.oo..'], ink: { y: '#ffd23f', k: '#22282a', o: '#f07f2f', d: '#e0a820' } },
+  robot: { rows: ['....r.....', '..ssssss..', '..scsscs..', '..ssssss..', '....ss....', '.ssssssss.', 's.srrrrs.s', 's.ssssss.s', '..ss..ss..'], ink: { r: '#ee5a36', s: '#c4d0d4', c: '#22a0b8' } },
+  snail: { rows: ['w..w......', 'w..w.ccc..', 'gggg.cdddc', 'gkgg.cdcdc', '.ggg.cddcc', '..gggcccc.', '..gggggggg', '...ggggggg'], ink: { w: '#e6d9a8', g: '#e6d9a8', k: '#22282a', c: '#c9563a', d: '#f0a46a' } },
+  cake: { rows: ['....f.....', '....w.....', '..pppppp..', '.pppppppp.', '.pwpwpwpw.', '.cckcckcc.', '.cccccccc.', '.cccmmccc.', '..k....k..'], ink: { f: '#ffb02e', w: '#ffffff', p: '#f08fb0', c: '#d99a5a', k: '#22282a', m: '#8a3a2a' } },
+  octopus: { rows: ['...vvvv...', '..vvvvvv..', '..vwvvwv..', '..vkvvkv..', '..vvvvvv..', '.vvvvvvvv.', 'v.v.vv.v.v', 'v.v.vv.v.v', '.v.v..v.v.'], ink: { v: '#c25a8a', w: '#ffffff', k: '#22282a' } },
+};
+
+export function television(star: Star, set: SetName) {
   const g = new T.Group();
   box(g, 0.86, 0.26, 0.5, WOOD, 0, 0.13, 0); box(g, 0.8, 0.62, 0.44, '#d9492b', 0, 0.58, 0);
   const canvas = document.createElement('canvas'); canvas.width = 64; canvas.height = 48;
@@ -152,25 +166,33 @@ export function television() {
   for (const y of [0.7, 0.55]) ball(g, 0.045, '#f2b63d', 0.29, y, 0.22);
   for (const s of [-1, 1]) { const a = tube(g, 0.012, 0.012, 0.42, '#c9c2b0', s * 0.12, 1.06, 0); a.rotation.z = -s * 0.5; ball(g, 0.03, CREAM, s * 0.22, 1.24, 0); }
   const pen = canvas.getContext('2d')!;
-  let last = -1;
-  /** Off: a dim dot. On: a tiny cartoon chase, drawn live. */
+  let last = -1, since = 0, was = false;
+  /** Off: a dim dot. On: the show the AI wrote, drawn live in pixels. */
   const draw = (t: number, on: boolean) => {
     const frame = Math.floor(t * 8);
     if (frame === last) return;
     last = frame;
-    pen.fillStyle = on ? '#7cc7d8' : '#0c1512'; pen.fillRect(0, 0, 64, 48);
-    if (on) {
-      pen.fillStyle = '#7fa650'; pen.fillRect(0, 34, 64, 14);
-      pen.fillStyle = '#fff3c4'; pen.beginPath(); pen.arc(52, 10, 5, 0, 7); pen.fill();
-      const x = (frame * 3) % 90 - 12, hop = Math.abs(Math.sin(frame * 0.9)) * 6;
-      pen.fillStyle = '#f2b63d'; pen.fillRect(x + 14, 26 - hop, 8, 8);
-      pen.fillStyle = '#d9492b'; pen.fillRect(x, 22 + hop / 2, 10, 12);
-      pen.fillStyle = '#5f8c3c'; for (let i = 0; i < 5; i++) pen.fillRect(((i * 17 - frame * 2) % 80 + 80) % 80 - 8, 38, 5, 3);
+    if (on !== was) { was = on; since = frame; }
+    const [sky, ground, extra] = SKY[set], { rows, ink } = SPRITES[star];
+    pen.fillStyle = on ? sky : '#0c1512'; pen.fillRect(0, 0, 64, 48);
+    if (on && frame - since < 5) { // tuning in
+      for (let i = 0; i < 90; i++) { pen.fillStyle = i % 3 ? '#e8f4f0' : '#22302c'; pen.fillRect(Math.random() * 64, Math.random() * 48, 5, 2); }
+    } else if (on) {
+      pen.fillStyle = ground; pen.fillRect(0, 36, 64, 12); pen.fillStyle = extra;
+      for (let i = 0; i < 6; i++) {
+        const x = (((i * 19 - frame) % 84) + 84) % 84 - 10;
+        if (set === 'city') pen.fillRect(x, 16 + (i * 7) % 11, 11, 24); else if (set === 'space') pen.fillRect((i * 23) % 64, (i * 11) % 34, 2, 2);
+        else if (set === 'sea') pen.fillRect(x, 44 - ((frame + i * 9) % 44), 2, 2); else if (set === 'meadow') pen.fillRect(x, 40 + (i % 3) * 2, 2, 2);
+        else if (set === 'desert') { pen.fillRect(x, 26, 3, 11); pen.fillRect(x - 3, 29, 3, 2); } else pen.fillRect(x, 6, 7, 9);
+      }
+      const act = Math.floor(frame / 14) % 3, hop = Math.abs(Math.sin(frame * 0.7)) * (act === 1 ? 9 : 3), left = act === 2 ? Math.round(18 + Math.sin(frame) * 3) : 17;
+      const s = act === 2 ? 4 : 3, top = Math.round(41 - rows.length * s - hop);
+      rows.forEach((row, y) => [...row].forEach((ch, x) => { if (ink[ch]) { pen.fillStyle = ink[ch]; pen.fillRect(left + x * s, top + y * s, s, s); } }));
     } else { pen.fillStyle = '#ee5a36'; pen.fillRect(30, 22, 4, 4); }
     texture.needsUpdate = true;
   };
   draw(0, false);
-  return { group: g, draw };
+  return { group: g, draw, canvas };
 }
 
 export function phoneProp() {
@@ -185,12 +207,12 @@ export function phoneProp() {
 export function furniture(theme: Theme, seed: number): T.Group {
   const g = new T.Group(), r = rng(seed + 11);
   if (theme === 'library') {
-    box(g, 0.92, 1.25, 0.5, '#5b3420', 0, 0.62, -0.05);
-    for (let row = 0; row < 3; row++) for (let i = 0, x = -0.38; x < 0.34 && i < 8; i++) {
+    box(g, 0.92, 0.86, 0.5, '#5b3420', 0, 0.43, -0.05);
+    for (let row = 0; row < 2; row++) for (let i = 0, x = -0.38; x < 0.34 && i < 8; i++) {
       const w = 0.07 + r.next() * 0.05, h = 0.22 + r.next() * 0.1;
       box(g, w, h, 0.3, r.pick(PAINT), x + w / 2, 0.1 + row * 0.4 + h / 2, 0.13); x += w + 0.01;
     }
-    for (const y of [0.06, 0.46, 0.86, 1.24]) box(g, 0.96, 0.05, 0.6, WOOD, 0, y, 0);
+    for (const y of [0.06, 0.46, 0.86]) box(g, 0.96, 0.05, 0.6, WOOD, 0, y, 0);
   } else if (theme === 'classroom') {
     box(g, 0.9, 0.08, 0.6, '#c98d4e', 0, 0.55, 0);
     for (const x of [-0.38, 0.38]) for (const z of [-0.22, 0.22]) tube(g, 0.03, 0.03, 0.5, '#51625c', x, 0.27, z);
@@ -202,8 +224,8 @@ export function furniture(theme: Theme, seed: number): T.Group {
     box(g, 0.44, 0.03, 0.16, CREAM, -0.05, 0.57, 0.18); tube(g, 0.06, 0.05, 0.12, r.pick(PAINT), 0.34, 0.62, 0.16);
   } else if (theme === 'kitchen') {
     if (r.next() < 0.4) {
-      box(g, 0.86, 1.3, 0.76, '#f6efe0', 0, 0.65, 0); box(g, 0.05, 0.34, 0.05, '#9aa8a2', -0.32, 0.9, 0.4);
-      for (let i = 0; i < 3; i++) box(g, 0.2, 0.24, 0.02, r.pick(PAINT), -0.08 + i * 0.16, 0.95 - (i % 2) * 0.25, 0.39);
+      box(g, 0.84, 1.0, 0.74, '#f6efe0', 0, 0.5, 0); box(g, 0.05, 0.28, 0.05, '#9aa8a2', -0.32, 0.72, 0.39);
+      for (let i = 0; i < 3; i++) box(g, 0.2, 0.24, 0.02, r.pick(PAINT), -0.08 + i * 0.16, 0.74 - (i % 2) * 0.25, 0.375);
     } else {
       box(g, 0.94, 0.66, 0.8, '#fff4dc', 0, 0.33, 0); box(g, 0.98, 0.07, 0.84, '#5f6f68', 0, 0.69, 0);
       box(g, 0.5, 0.3, 0.03, '#ffb35c', 0, 0.32, 0.4, 0.8); tube(g, 0.18, 0.16, 0.18, r.pick(PAINT), -0.18, 0.81, 0); tube(g, 0.13, 0.13, 0.1, r.pick(PAINT), 0.24, 0.77, 0.05);
