@@ -306,8 +306,9 @@ export class RoomView {
     g.scale.setScalar(this.worrySize * lunge * BIG);
     w.skin.scale.set(1, 1 + Math.sin(time * (3 + s.panic * 1.4)) * (0.02 + s.panic * 0.007), 1);
     if (s.panic >= 6 && !watching) g.position.x += Math.sin(time * 47) * 0.02;
+    // It never turns its back to the camera, so you can always read its face.
     const look = watching ? place(this.built.room.tv) : this.hero.group.position;
-    this.worryAngle = near(this.worryAngle, watching ? Math.PI : Math.atan2(look.x - g.position.x, look.z - g.position.z), Math.min(1, dt * 7));
+    this.worryAngle = near(this.worryAngle, watching ? Math.PI : T.MathUtils.clamp(Math.atan2(look.x - g.position.x, look.z - g.position.z), -0.75, 1.5), Math.min(1, dt * 7));
     g.rotation.y = this.worryAngle;
     w.popcorn.visible = watching;
     const lid = still ? 0.35 : watching ? 1.15 : 1 + s.panic * 0.03, blink = Math.sin(time * 1.7) > 0.985 ? 0.1 : 1;
