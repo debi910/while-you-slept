@@ -7,3 +7,4 @@ All times are IST, 22 December 2026.
 - **12:10** 3D rooms, all game screens, the AI builder endpoint and the neighbourhood map.
 - **12:13** Tests for the AI endpoint and its fallbacks, database rules, phone layout, CI and README.
 - **12:20** The AI now writes a TV show for each worry, drawn in pixels. Sample worries, hints, and a fix for tall furniture hiding the worry.
+- **14:07** After a win you leave your room and go straight to someone else's. The game tells you when yours is faced. Fixed text overlaps on medium screens.

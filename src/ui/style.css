@@ -41,7 +41,7 @@ h2 { font-size: clamp(26px, 2.6vw, 38px); text-wrap: balance; }
 .note { position: absolute; left: clamp(16px, 5vw, 80px); top: 50%; translate: 0 -50%; width: min(460px, calc(100vw - 32px)); padding: 32px 34px 30px; rotate: -1.2deg; max-height: calc(100vh - 32px); overflow: auto; } .note h2 { font-size: clamp(32px, 3.6vw, 50px); } .note p { margin: 14px 0; font-size: 19px; } .note .dim { color: var(--soft); font-size: 17px; } .note .row { margin-top: 20px; }
 .score { list-style: none; padding: 0; margin: 14px 0; } .score li { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; border-bottom: 2px solid #e2d2b0; } .score b { font-variant-numeric: tabular-nums; }
 .card { position: absolute; left: clamp(16px, 3.4vw, 54px); bottom: clamp(16px, 3vw, 44px); width: min(380px, calc(100vw - 32px)); padding: 22px 24px; } .card p { margin: 8px 0 16px; color: var(--soft); }
-.toast { position: absolute; left: 50%; bottom: 84px; width: max-content; transform: translateX(-50%); padding: 12px 18px; font-weight: 700; max-width: calc(100vw - 32px); }
+.toast { position: absolute; right: clamp(16px, 3.4vw, 54px); top: clamp(14px, 3vw, 44px); width: max-content; padding: 12px 18px; font-weight: 700; max-width: calc(100vw - 32px); }
 
 @media (max-width: 720px) {
   .home { top: auto; bottom: 74px; transform: none; } .home p { font-size: 18px; margin: 12px 0 16px; } .home .row { margin-top: 18px; }
@@ -58,3 +58,7 @@ h2 { font-size: clamp(26px, 2.6vw, 38px); text-wrap: balance; }
 .pick.tv { border-top: 6px solid var(--fire); }
 .home .try { font-size: 16px; margin: 16px 0 0; } .try .quiet { font-size: 16px; font-weight: 500; padding: 8px 0; margin-right: 16px; color: var(--cream); }
 @media (max-width: 720px) { .try { display: none; } .onair { top: 96px; width: 150px; padding: 8px 8px 9px; } .onair b { font-size: 16px; } .onair span { font-size: 14px; } .tip { width: calc(100vw - 32px); font-size: 16px; } }
+
+.sentence .big { line-height: 1.42; } .sentence mark { padding: 0 3px; margin: 0 -3px; } .sentence mark.lit { box-shadow: none; }
+@media (min-width: 721px) and (max-width: 1180px) { .home { width: 44vw; } .home h1 { font-size: 6vw; } .home p { font-size: 18px; } .ask { flex-wrap: wrap; } .ask .btn { width: 100%; } }
+.news { display: flex; align-items: center; gap: 14px; pointer-events: auto; }

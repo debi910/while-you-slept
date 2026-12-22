@@ -64,7 +64,7 @@ function home() {
   const form = el('form', 'paper ask', input); const go = el('button', 'btn', 'Build it'); go.type = 'submit'; form.append(go);
   form.addEventListener('submit', (e) => { e.preventDefault(); wake(); const w = input.value.trim() || input.placeholder; void create(w); });
   const done = net.store.read<Record<string, number>>('nights', {})[dayKey()];
-  const box = el('div', 'home in', el('h1', '', 'While You Slept'), el('p', '', 'What’s keeping you up? AI turns your worry into a room. Get past it and get to bed.'), form,
+  const box = el('div', 'home in', el('h1', '', 'While You Slept'), el('p', '', net.online ? 'What’s keeping you up? AI turns your worry into a room. Other people face it while you sleep.' : 'What’s keeping you up? AI turns your worry into a room. Get past it and get to bed.'), form,
     el('p', 'try', 'Or try: ', ...HINTS.slice(0, 3).map((h) => button(h, 'quiet', () => void create(h)))),
     el('div', 'row', button(done ? 'Replay tonight’s five' : 'Play tonight’s five', 'btn lamp', startNight), button('Walk the neighbourhood', 'quiet', () => void world())),
     el('small', '', 'Your exact words go to an AI provider to build the room. Other players never see them.'));
@@ -187,8 +187,9 @@ function wonPanel() {
   mode = 'panel'; clear(); frame('side');
   const beat = steps < par ? 'You beat the checker’s own route.' : steps === par ? 'That matches the checker’s route.' : `The checker found a way that gets you there by ${clock(par)}.`;
   const row = el('div', 'row'), note = el('div', 'paper note in', el('h2', '', `Asleep at ${clock(steps)}`), el('p', '', `${hours(steps)} of sleep before the 7:00 alarm. ${beat}`), el('p', 'dim', `${spec.morning} Tonight’s show was ${spec.show.title}.`), row);
-  row.append(button('One more try', 'btn', play));
-  if (session.kind === 'own' && !session.left) row.append(button('Leave it in the neighbourhood', 'btn lamp', () => void leaveRoom()));
+  // Facing someone else's worry is the point of the game, so it is always one press away.
+  if (session.kind === 'own' && !session.left) row.append(button('Leave it for others, face theirs', 'btn', () => void leaveRoom()), button('One more try', 'btn lamp', play));
+  else row.append(button('Face someone else’s worry', 'btn', () => void faceOther()), button('One more try', 'btn lamp', play));
   row.append(button('Copy a link to this room', 'quiet', () => void copy(net.toLink(spec, session!.built.seed), 'Link copied. Send it to a friend.')),
     button(session.kind === 'visit' ? 'Back to the neighbourhood' : 'New worry', 'quiet', () => (session?.kind === 'visit' ? void world() : home())));
   ui.append(note, tools()); say(`Asleep at ${clock(steps)}`);
@@ -197,7 +198,17 @@ async function copy(text: string, ok: string) { try { await navigator.clipboard.
 async function leaveRoom() {
   if (!session) return;
   session.left = true; const { spec, seed } = session.built, got = await net.leave(spec, seed);
-  await world(got.id); toast(got.shared ? 'It’s out there now. Come back in the morning to see who faced it.' : 'Saved on this device. The shared neighbourhood isn’t reachable right now.');
+  await faceOther(got.id);
+  toast(got.shared ? `${spec.name} is out there now. We’ll tell you when someone faces it.` : 'Saved on this device. The shared neighbourhood isn’t reachable right now.');
+}
+/** Flies over the map from your room to a stranger's, preferring rooms nobody has tried much. */
+async function faceOther(from = '') {
+  const last = session?.roomId ?? '';
+  await world(from, false); if (mode !== 'world' || !town) return;
+  const others = town.houses.filter((h) => !h.mine && h.id !== last), theirs = others.filter((h) => !h.ours), pool = theirs.length ? theirs : others;
+  const low = Math.min(...pool.map((h) => h.faced)), fresh = pool.filter((h) => h.faced === low), next = fresh[Math.floor(Math.random() * fresh.length)];
+  await new Promise((r) => setTimeout(r, from ? 1500 : 200)); if (mode !== 'world' || !town || document.querySelector('.card')) return;
+  stage.aim.copy(town.at(next.slot)); stage.aimZoom = 13; choose(next, next.ours ? 'Your turn. This one was built by us.' : 'Someone else is awake. This is their worry.');
 }
 
 /* ---------- Tonight's five ---------- */
@@ -224,7 +235,7 @@ function nightNext(steps: number) {
 
 /* ---------- Neighbourhood ---------- */
 let hoverHouse: House | null = null;
-async function world(focus = '') {
+async function world(focus = '', open = true) {
   mode = 'world'; events = []; session = null; night = null; panicEl.style.opacity = '0'; clear();
   ui.append(el('div', 'status', el('h2', '', 'Finding the neighbourhood')));
   const { houses, shared } = await net.neighbourhood(); if (mode !== 'world') return;
@@ -234,12 +245,12 @@ async function world(focus = '') {
   clear(); const players = houses.filter((h) => !h.ours).length;
   ui.append(el('div', 'top paper map', el('h2', '', 'The neighbourhood'), el('p', 'goal', `${players ? `${players} left by players, ` : ''}${houses.length - players} built by us to start it off.${shared ? '' : ' The shared map is not reachable, so this is what is on your device.'}`)),
     el('div', 'keys', el('span', '', 'Drag to look around. Scroll to zoom. Click a room to face it.')), el('div', 'tools', button('Home', 'quiet', home)));
-  if (own) choose(own);
+  if (own && open) choose(own);
 }
-function choose(h: House) {
+function choose(h: House, lead = '') {
   hoverHouse = h; town?.highlight(h, null); document.querySelectorAll('.card, .keys').forEach((n) => n.remove());
   const facts = h.faced ? `${h.faced} ${h.faced === 1 ? 'try' : 'tries'} so far, ${h.beaten} got to bed.` : 'Nobody has faced this one yet.';
-  ui.append(el('div', 'paper card in', el('h2', '', h.spec.name), el('p', '', `${h.mine ? 'You left this here.' : h.ours ? 'Built by us.' : 'Left by a player.'} ${facts}`), el('div', 'row', button('Face it', 'btn', () => visit(h)))));
+  ui.append(el('div', 'paper card in', el('h2', '', h.spec.name), el('p', '', `${lead || (h.mine ? 'You left this here.' : h.ours ? 'Built by us.' : 'Left by a player.')} ${facts}`), el('div', 'row', button('Face it', 'btn', () => visit(h)))));
 }
 function visit(h: House) {
   const built = build(h.spec, h.seed); session = { built, kind: 'visit', roomId: h.mine ? '' : h.id, worry: '', tries: 0, best: 0, left: true };
@@ -249,8 +260,8 @@ function visit(h: House) {
 
 /* ---------- Morning report ---------- */
 const CAUSE: Partial<Record<Cause, string>> = { worry: 'were caught by the worry itself', spikes: 'fell to the spikes', lane: 'were hit by what flies across', patrol: 'walked into the guard', dawn: 'ran out of night' };
-async function morning() {
-  const r = await net.report(); if (!r || mode !== 'home') return;
+async function morning(known: net.Report | null = null) {
+  const r = known ?? await net.report(); if (!r || (!known && mode !== 'home')) return;
   mode = 'panel'; clear(); swap(build(r.room.spec, r.room.seed), false); frame('side');
   const lost = r.faced - r.beaten, tries = (n: number) => `${n} ${n === 1 ? 'try' : 'tries'}`;
   ui.append(el('div', 'paper note in', el('h2', '', 'While you slept'), el('p', '', `Your worry, ${r.room.name}, was faced in ${tries(r.faced)}. `, el('b', '', r.beaten ? `${r.beaten} made it to bed.` : 'Nobody has made it to bed yet.'), r.best ? ` The quickest was asleep by ${clock(r.best)}.` : ''),
@@ -258,6 +269,16 @@ async function morning() {
     el('div', 'row', button('See it in the neighbourhood', 'btn', () => void world(r.room.id)), button('What’s on my mind tonight', 'quiet', home))), tools());
   net.markSeen();
 }
+
+/** While you are here, tells you as soon as somebody faces the room you left. */
+let news = 0;
+setInterval(async () => {
+  if (!net.online || document.hidden || !['home', 'panel', 'world'].includes(mode)) return;
+  const r = await net.report(); if (!r || r.faced <= news || !['home', 'panel', 'world'].includes(mode)) return;
+  news = r.faced; document.querySelector('.news')?.remove();
+  const n = el('div', 'paper toast news in', el('span', '', `Someone just faced ${r.room.name}. `), button('Read the report', 'quiet', () => { n.remove(); news = 0; void morning(r); }));
+  ui.append(n); sound.phone(); say(n.textContent ?? '');
+}, 12000);
 
 /* ---------- Input ---------- */
 const KEYS: Record<string, Action> = { ArrowUp: 0, KeyW: 0, ArrowRight: 1, KeyD: 1, ArrowDown: 2, KeyS: 2, ArrowLeft: 3, KeyA: 3, Space: 4 };

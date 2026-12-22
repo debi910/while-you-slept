@@ -52,7 +52,8 @@ export function builtin(worry: string, salt = 0): RoomSpec {
   let best = KINDS[KINDS.length - 1], score = 0, found = '';
   for (const k of KINDS) {
     const hits = k.words.filter((w) => tokens.some((t) => t === w || (w.length > 3 && t.startsWith(w))));
-    if (hits.length > score) { best = k; score = hits.length; found = tokens.find((t) => t.startsWith(hits[0])) ?? ''; }
+    const weight = hits.join('').length; // longer words say more
+    if (weight > score) { best = k; score = weight; found = tokens.find((t) => t.startsWith(hits[0])) ?? ''; }
   }
   const r = rng(hash(lower) + salt), traps = r.shuffle(best.traps).slice(0, 2 + r.int(2));
   const dark = /\b(dark|unknown|future|alone)\b/.exec(lower), soon = /\b(late|time|deadline|tomorrow|soon|tonight)\b/.exec(lower);

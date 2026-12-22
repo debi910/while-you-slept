@@ -22,7 +22,7 @@ Arrow keys or WASD to move, Space to breathe, R to restart, H for a hint, Esc to
 
 - **Build it:** your own worry, built by AI
 - **Tonight's five:** the same five rooms for everyone, new each day
-- **The neighbourhood:** walk around the rooms other people left
+- **The neighbourhood:** face the rooms other people left. If someone faces yours while you are here, you hear about it
 
 ## What the AI does, and what it does not
 
