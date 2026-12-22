@@ -7,8 +7,10 @@ import type { Trap } from './menu.js';
 export const SIZE = 9;
 export const CELLS = SIZE * SIZE;
 export const MAX_PANIC = 9;
+export const CALM = 3; // below this, a breath stops the worry completely
 export const NIGHT_STEPS = 72; // 1:00 AM to 7:00 AM at five minutes a step
 export const PATROL_LENGTH = 4;
+export const WATCH_STEPS = 7; // how long the show keeps the worry busy
 
 /** 0 up, 1 right, 2 down, 3 left, 4 breathe */
 export type Action = 0 | 1 | 2 | 3 | 4;
@@ -20,7 +22,7 @@ export interface Room {
   walls: boolean[];
   start: number;
   bed: number;
-  note: number;
+  tv: number;
   phone: number; // -1 when there is none
   worry: number;
   spikes: { cell: number; phase: number }[];
@@ -38,7 +40,7 @@ export interface Room {
 export type Cause = Trap | 'worry' | 'dawn';
 export interface State {
   pos: number; worry: number; step: number; panic: number; drive: number;
-  gone: number; note: boolean; phone: boolean; stun: number;
+  gone: number; show: boolean; phone: boolean; watching: number;
   over: '' | 'won' | 'lost'; cause: Cause | '';
 }
 export interface Turn { state: State; path: number[]; bumped: boolean; teleported: boolean; pushed: boolean }
@@ -73,7 +75,7 @@ export function patrolAt(p: Room['patrols'][number], step: number): number {
 
 export const begin = (room: Room): State => ({
   pos: room.start, worry: room.worry, step: 0, panic: 0, drive: 0, gone: 0,
-  note: false, phone: room.phone < 0, stun: 0, over: '', cause: '',
+  show: false, phone: room.phone < 0, watching: 0, over: '', cause: '',
 });
 
 export class Sim {
@@ -128,23 +130,27 @@ export class Sim {
 
     n.step++;
     n.panic += dir >= 0 ? 1 : -2;
-    if (!n.note && path.includes(room.note)) { n.note = true; n.panic -= 4; n.stun = 3; }
+    if (!n.show && path.includes(room.tv)) { n.show = true; n.panic -= 4; n.watching = WATCH_STEPS; }
     if (!n.phone && path.includes(room.phone)) n.phone = true;
     if (!n.phone && n.step % 6 === 0) n.panic += 2;
     n.panic = Math.max(0, Math.min(MAX_PANIC, n.panic));
 
     const lose = (cause: Cause) => { n.over = 'lost'; n.cause = cause; };
-    if (path.slice(1).includes(s.worry)) lose('worry');
-    else if (n.pos === room.bed && n.note && n.phone) n.over = 'won';
+    const calm = n.watching > 0;
+    if (!calm && path.slice(1).includes(s.worry)) lose('worry');
+    else if (n.pos === room.bed && n.show && n.phone) n.over = 'won';
     if (!n.over) {
-      if (n.stun > 0) n.stun--;
-      else {
+      if (calm) {
+        // With a good show on, the worry drifts to the TV and cannot hurt you.
+        n.watching--;
+        n.worry = this.chase(n.worry, room.tv);
+      } else {
         // Running feeds the worry. Breathing at low panic stops it completely.
-        n.drive += dir < 0 ? (n.panic >= 4 ? 1 : 0)
-          : 1 + +(n.panic >= 3) + +(n.panic >= 6) + +(n.panic >= 9);
-        if (n.drive >= 4) { n.drive -= 4; n.worry = this.chase(n.worry, n.pos); }
+        n.drive += dir < 0 ? (n.panic >= CALM ? 1 : 0)
+          : 1 + +(n.panic >= CALM) + +(n.panic >= 5) + +(n.panic >= 8);
+        if (n.drive >= 3) { n.drive -= 3; n.worry = this.chase(n.worry, n.pos); }
       }
-      if (n.worry === n.pos) lose('worry');
+      if (!calm && n.worry === n.pos) lose('worry');
     }
     if (!n.over) {
       if (room.spikes.some((p) => p.cell === n.pos && spikesUp(p.phase, n.step))) lose('spikes');
@@ -162,27 +168,44 @@ export class Sim {
   private key(s: State) {
     let k = s.pos;
     k = k * CELLS + s.worry; k = k * 4 + s.drive; k = k * 10 + s.panic; k = k * 12 + (s.step % 12);
-    k = k * 64 + s.gone; k = k * 2 + +s.note; k = k * 2 + +s.phone;
-    return k * 4 + s.stun;
+    k = k * 64 + s.gone; k = k * 2 + +s.show; k = k * 2 + +s.phone;
+    return k * 8 + s.watching;
   }
 
-  /** Breadth-first search for the shortest winning list of actions. */
-  solve(cap = 60000): Action[] | null {
-    const first = begin(this.room);
-    const seen = new Set([this.key(first)]);
-    const nodes: { s: State; parent: number; a: Action }[] = [{ s: first, parent: -1, a: 4 }];
-    for (let i = 0; i < nodes.length && nodes.length < cap; i++) {
-      for (let a = 0 as Action; a <= 4; a++) {
-        const { state, bumped } = this.turn(nodes[i].s, a as Action);
-        if (bumped || state.over === 'lost') continue;
-        if (state.over === 'won') {
-          const out: Action[] = [a as Action];
-          for (let p = i; nodes[p].parent >= 0; p = nodes[p].parent) out.push(nodes[p].a);
-          return out.reverse();
+  /**
+   * Looks for a short winning list of actions, exploring the most promising
+   * states first. The answer is proven to work, but is not always the shortest.
+   */
+  solve(cap = 20000): Action[] | null {
+    const { room } = this, toTv = distances(room.walls, room.tv), toBed = distances(room.walls, room.bed);
+    const toPhone = room.phone < 0 ? null : distances(room.walls, room.phone);
+    const guess = (s: State) => Math.max(
+      s.show ? toBed[s.pos] : toTv[s.pos] + toBed[room.tv],
+      s.phone || !toPhone ? 0 : toPhone[s.pos] + toBed[room.phone]);
+    interface Node { s: State; parent: Node | null; a: Action; g: number }
+    const first = begin(room), seen = new Set([this.key(first)]), buckets: Node[][] = [];
+    const push = (n: Node) => (buckets[n.g + guess(n.s)] ??= []).push(n);
+    push({ s: first, parent: null, a: BREATHE, g: 0 });
+    let opened = 0;
+    for (let f = 0; f < buckets.length && opened < cap;) {
+      const node = buckets[f]?.pop();
+      if (!node) { f++; continue; }
+      opened++;
+        for (let a = 0; a <= 4; a++) {
+          const { state, bumped } = this.turn(node.s, a as Action);
+          if (bumped || state.over === 'lost') continue;
+          const next: Node = { s: state, parent: node, a: a as Action, g: node.g + 1 };
+          if (state.over === 'won') {
+            const out: Action[] = [];
+            for (let n: Node | null = next; n?.parent; n = n.parent) out.push(n.a);
+            return out.reverse();
+          }
+          const k = this.key(state);
+          if (seen.has(k)) continue;
+          seen.add(k);
+          push(next);
+          f = Math.min(f, next.g + guess(state));
         }
-        const k = this.key(state);
-        if (!seen.has(k)) { seen.add(k); nodes.push({ s: state, parent: i, a: a as Action }); }
-      }
     }
     return null;
   }

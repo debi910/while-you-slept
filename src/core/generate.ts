@@ -1,6 +1,6 @@
 import type { Layout, RoomSpec, Trap } from './menu.js';
 import { rng } from './rng.js';
-import { CELLS, distances, NIGHT_STEPS, PATROL_LENGTH, neighbour, Sim, SIZE, xOf, yOf, type Action, type Room } from './sim.js';
+import { BREATHE, CELLS, distances, NIGHT_STEPS, PATROL_LENGTH, neighbour, Sim, SIZE, xOf, yOf, type Action, type Room } from './sim.js';
 
 export interface Built {
   room: Room;
@@ -41,19 +41,19 @@ function arrange(spec: RoomSpec, seed: number): Room | null {
   if (!starts.length) return null;
   const start = r.pick(starts);
   const fromStart = distances(walls, start);
-  const notes = free.filter((c) => fromStart[c] >= 4 && fromBed[c] >= 4);
-  if (!notes.length) return null;
-  const note = r.pick(notes);
-  const fromNote = distances(walls, note);
-  const worries = free.filter((c) => fromStart[c] >= 5 && c !== bed && c !== note);
+  const spots = free.filter((c) => fromStart[c] >= 4 && fromBed[c] >= 4);
+  if (!spots.length) return null;
+  const tv = r.pick(spots);
+  const fromTv = distances(walls, tv);
+  const worries = free.filter((c) => fromStart[c] >= 4 && fromTv[c] <= 5 && c !== bed && c !== tv);
   if (!worries.length) return null;
   const worry = r.pick(worries);
 
   // The first two squares around the hero are always safe.
-  const taken = new Set([bed, start, note, worry]);
+  const taken = new Set([bed, start, tv, worry]);
   const spare = (c: number) => !walls[c] && !taken.has(c) && fromStart[c] > 2;
   const useful = (c: number) =>
-    fromStart[c] + fromNote[c] <= fromStart[note] + 2 || fromNote[c] + fromBed[c] <= fromNote[bed] + 2;
+    fromStart[c] + fromTv[c] <= fromStart[tv] + 2 || fromTv[c] + fromBed[c] <= fromTv[bed] + 2;
   const take = (count: number, keep: (c: number) => boolean = () => true) => {
     const pool = r.shuffle(free.filter((c) => spare(c) && keep(c)));
     const got = [...pool.filter(useful), ...pool.filter((c) => !useful(c))].slice(0, count);
@@ -62,7 +62,7 @@ function arrange(spec: RoomSpec, seed: number): Room | null {
   };
 
   const room: Room = {
-    walls, start, bed, note, worry, phone: -1, spikes: [], crumble: [], ice: [], conveyor: [],
+    walls, start, bed, tv, worry, phone: -1, spikes: [], crumble: [], ice: [], conveyor: [],
     teleport: [], lanes: [], patrols: [], mirror: spec.rule === 'mirror', dark: spec.rule === 'dark', limit: NIGHT_STEPS,
   };
   for (const { type } of spec.traps) {
@@ -115,24 +115,27 @@ function arrange(spec: RoomSpec, seed: number): Room | null {
   return room;
 }
 
-function attempt(spec: RoomSpec, seed: number): { room: Room; best: Action[] } | null {
+function attempt(spec: RoomSpec, seed: number, breaths: number): { room: Room; best: Action[] } | null {
   const room = arrange(spec, seed);
   if (!room) return null;
   const best = new Sim(room).solve();
-  if (!best || best.length < 9) return null;
+  if (!best || best.length < 11 || best.filter((a) => a === BREATHE).length < breaths) return null;
   if (spec.rule === 'rush') room.limit = Math.min(NIGHT_STEPS, Math.ceil(best.length * 1.5) + 4);
   return { room, best };
 }
 
-/** Builds a room from the menu choices. Always returns a room that has a proven way out. */
-export function build(spec: RoomSpec, seed: number, tries = 20): Built {
+/**
+ * Builds a room from the menu choices. Always returns a room that has a proven way out.
+ * The first tries insist on a room where you must stop and breathe at least twice.
+ */
+export function build(spec: RoomSpec, seed: number, tries = 30): Built {
   const dropped: Trap[] = [];
   let attempts = 0;
   let current = spec;
   for (;;) {
     for (let i = 0; i < tries; i++) {
       attempts++;
-      const got = attempt(current, (seed + Math.imul(i, 7919) + dropped.length * 104729) >>> 0);
+      const got = attempt(current, (seed + Math.imul(i, 7919) + dropped.length * 104729) >>> 0, i < tries * 0.6 ? 2 : 0);
       if (got) return { ...got, spec: current, seed, dropped, attempts };
     }
     if (current.traps.length > 1) {
